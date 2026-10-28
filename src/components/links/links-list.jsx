@@ -1,0 +1,174 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Link2, Plus, RotateCcw } from "lucide-react";
+import { siteConfig } from "@/config/site";
+import { useWorkspace } from "@/lib/workspaces/workspace-context";
+import { useLinks } from "@/hooks/use-links";
+import { LinkUsageMeter } from "./link-usage-meter";
+import { LinksToolbar } from "./links-toolbar";
+import { LinksTable } from "./links-table";
+import { LinksCards } from "./links-cards";
+import { LinkListSkeleton } from "./link-list-skeleton";
+import { LinkPagination } from "./link-pagination";
+
+export function LinksList() {
+  const { currentWorkspace, role } = useWorkspace();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get("search") ?? "");
+  const query = useMemo(
+    () => ({
+      search: searchParams.get("search") ?? "",
+      status: searchParams.get("status") ?? "active",
+      sort: searchParams.get("sort") ?? "newest",
+      page: searchParams.get("page") ?? "1",
+    }),
+    [searchParams]
+  );
+  const { data, error, isLoading, refetch } = useLinks(
+    currentWorkspace?.id,
+    query
+  );
+  const limit = siteConfig.plans.list.find(
+    (plan) => plan.id === "free"
+  ).activeLinks;
+
+  const updateQuery = useCallback(
+    (changes) => {
+      const params = new URLSearchParams(searchParams.toString());
+      Object.entries(changes).forEach(([key, value]) => {
+        if (
+          !value ||
+          value === "newest" ||
+          (key === "status" && value === "active")
+        ) {
+          params.delete(key);
+        } else {
+          params.set(key, value);
+        }
+      });
+      router.replace(`${pathname}${params.size ? `?${params}` : ""}`);
+    },
+    [pathname, router, searchParams]
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (search !== query.search) updateQuery({ search, page: "1" });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search, query.search, updateQuery]);
+  const hasFilters =
+    Boolean(query.search) ||
+    query.status === "archived" ||
+    query.sort !== "newest";
+
+  return (
+    <section className="mx-auto max-w-5xl">
+      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-olive mb-2 text-xs font-semibold tracking-[0.16em] uppercase">
+            Workspace links
+          </p>
+          <h1 id="links-heading" tabIndex={-1} className="font-display text-4xl outline-none">
+            Links
+          </h1>
+        </div>
+        <button
+          className="bg-primary text-primary-foreground inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium opacity-60"
+          disabled
+          title="Create link arrives in the next checkpoint"
+        >
+          <Plus aria-hidden="true" size={17} strokeWidth={1.5} />
+          Create link
+        </button>
+      </div>
+      <div className="mb-6">
+        <LinkUsageMeter used={data?.totalCount ?? 0} limit={limit} />
+      </div>
+      <LinksToolbar
+        query={{ ...query, search }}
+        onQueryChange={(changes) => {
+          if ("search" in changes) setSearch(changes.search);
+          else updateQuery(changes);
+        }}
+      />
+      {isLoading ? (
+        <div className="mt-6">
+          <LinkListSkeleton />
+        </div>
+      ) : error ? (
+        <div className="border-danger/30 bg-danger-tint mt-6 rounded-xl border p-5">
+          <p className="font-medium">Could not load links.</p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Reference: {error.correlationId ?? "unavailable"}
+          </p>
+          <button
+            className="border-border mt-4 min-h-11 rounded-lg border px-3 text-sm"
+            onClick={refetch}
+          >
+            Retry
+          </button>
+        </div>
+      ) : data?.items.length ? (
+        <>
+          <div className="mt-6">
+            <div className="hidden md:block">
+              <LinksTable
+                links={data.items}
+                workspaceId={currentWorkspace?.id}
+                role={role}
+                onSuccess={refetch}
+              />
+            </div>
+            <div className="md:hidden">
+              <LinksCards
+                links={data.items}
+                workspaceId={currentWorkspace?.id}
+                role={role}
+                onSuccess={refetch}
+              />
+            </div>
+          </div>
+          <LinkPagination
+            page={data.page}
+            totalPages={data.totalPages}
+            onPageChange={(page) => updateQuery({ page: String(page) })}
+          />
+        </>
+      ) : (
+        <div className="border-border mt-6 rounded-xl border border-dashed p-10 text-center">
+          <Link2
+            aria-hidden="true"
+            className="text-olive mx-auto mb-3"
+            size={28}
+            strokeWidth={1.5}
+          />
+          <h2 className="font-heading text-xl">
+            {hasFilters ? "No links match these filters" : "No links yet"}
+          </h2>
+          <p className="text-muted-foreground mt-2 text-sm">
+            {hasFilters
+              ? "Try clearing the filters to see your links."
+              : "Create a short link to see it here."}
+          </p>
+          {hasFilters ? (
+            <button
+              className="border-border mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm"
+              onClick={() => {
+                setSearch("");
+                router.replace(pathname);
+              }}
+            >
+              <RotateCcw aria-hidden="true" size={16} strokeWidth={1.5} />
+              Clear filters
+            </button>
+          ) : null}
+        </div>
+      )}
+    </section>
+  );
+}

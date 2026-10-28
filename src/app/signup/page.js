@@ -11,8 +11,7 @@ export default function SignupPage() {
     <div className="container mx-auto max-w-md px-4 py-16">
       <h1 className="text-3xl font-bold tracking-tight">Sign Up</h1>
       <p className="text-muted-foreground mt-2 text-sm">
-        Account creation placeholder. Reading query parameters without API
-        calls.
+        Account creation placeholder. Reading query parameters locally.
       </p>
       <Suspense
         fallback={

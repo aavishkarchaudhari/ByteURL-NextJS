@@ -6,7 +6,7 @@ Adapted from the "Selene" AI SaaS landing page reference. Same look, same compon
 
 - **Honest content only.** The landing page may claim only features that are shipped. Anything from a later backend phase is hidden or shown with a "Coming soon" badge until it ships. No invented testimonials, customer logos, user counts, or performance numbers.
 - **Performance numbers** (for example redirect latency) appear only after they are measured with k6 and recorded in the backend docs. Until then, the tile is hidden.
-- **Plan limits and prices** are never hard-coded in components. Read them from one config object (later, from the plans API) so the page never disagrees with billing.
+- **Plan limits and prices** are never hard-coded in components. Read them from one config object so the page never disagrees with billing.
 - Mock data inside dashboard illustrations is decorative. It must look plausible but is never presented as real customer data.
 
 ## 1. Overview
@@ -19,20 +19,19 @@ Adapted from the "Selene" AI SaaS landing page reference. Same look, same compon
   4. Feature tabs ("Analytics / Smart routing / Link safety / AI insights") with a mock dashboard card
   5. Stats row (facts with serif numbers and dividers)
   6. Feature carousel (cards with image, stat chip, title, description)
-  7. Developer API block (dark code card)
-  8. Promise block with quote and optional product video
-  9. Pricing (3 cards: Free, Pro (featured, dark), Business)
-  10. Trust grid (3 cards: privacy, safety, isolation)
-  11. FAQ accordion (5 items)
-  12. Engineering notes (2 blog cards, optional)
-  13. Footer (link columns, copyright, theme toggle, creator credit)
+  7. Promise block with quote and optional product video
+  8. Pricing (3 cards: Free, Pro (featured, dark), Business)
+  9. Trust grid (3 cards: privacy, safety, isolation)
+  10. FAQ accordion (5 items)
+  11. Engineering notes (2 blog cards, optional)
+  12. Footer (link columns, copyright, theme toggle, creator credit)
 
 ## 2. Page content (section by section)
 
 ### 2.1 Navbar
 
 - Logo wordmark: `byteurl` (lowercase).
-- Center links: Product (with chevron and dropdown: Analytics, Smart routing, Link safety, API), Features, Pricing, Docs, FAQ.
+- Center links: Product (with chevron and dropdown: Analytics, Smart routing, Link safety), Features, Pricing, FAQ.
 - Right: secondary button "Log in", primary button "Get started" (with arrow icon).
 - Links scroll to sections; Docs and Log in go to their routes.
 
@@ -40,7 +39,7 @@ Adapted from the "Selene" AI SaaS landing page reference. Same look, same compon
 
 - Eyebrow badge: `FAST · SAFE · SMART LINKS`
 - H1: **Short links. Sharper insight.**
-- Subtext: "ByteURL turns long URLs into fast, trackable links with smart routing, built-in safety checks, and an API your team will actually enjoy."
+- Subtext: "ByteURL turns long URLs into fast, trackable links with smart routing and built-in safety checks."
 - Shorten bar (glass pill, max-width 560px, centered): input placeholder "Paste a long URL here", with the primary button "Shorten link" inside the pill on the right. On submit, go to `/signup?url=<encoded url>`. Validate that the value looks like an http or https URL before navigating.
 - Below the bar: secondary button "See how it works" (scrolls to Feature tabs).
 - Microcopy under the buttons (12px, #5E5E5E): "Free plan available. No credit card required." (Confirm this is true at launch.)
@@ -50,7 +49,7 @@ Adapted from the "Selene" AI SaaS landing page reference. Same look, same compon
 ### 2.3 Capability strip (marquee)
 
 - Small centered label (eyebrow style): `EVERYTHING IN ONE LINK PLATFORM`
-- Marquee items (icon plus label, 44px icons): Custom aliases, QR codes, Click analytics, Smart routing, Password links, Link expiry, UTM builder, Bulk CSV, Webhooks, REST API, Link safety, Team workspaces.
+- Marquee items (icon plus label, 44px icons): Custom aliases, QR codes, Click analytics, Smart routing, Password links, Link expiry, UTM builder, Bulk CSV, Link safety, Team workspaces.
 - Only show items for shipped features.
 
 ### 2.4 Feature tabs
@@ -87,35 +86,19 @@ Four items separated by vertical dividers, with serif numerals. Every value must
 | 2    | Date or click limit | Password and expiring links | Protect sensitive links and let campaigns end on their own.                              |
 | 3    | Import and export   | Bulk CSV                    | Create hundreds of links at once and export them whenever you need.                      |
 | 4    | Tag once            | UTM and campaigns           | Group links into campaigns and build UTM parameters without typos.                       |
-| 5    | HMAC-signed         | Webhooks                    | Get notified when links are created, clicked or expire, with signed, retried deliveries. |
-| 6    | 4 roles             | Workspaces and roles        | Invite your team and control who can view, edit or manage.                               |
+| 5    | 4 roles             | Workspaces and roles        | Invite your team and control who can view, edit or manage.                               |
 
 - Image area: a cropped product UI illustration on a warm gradient (olive to amber). No stock photography.
 - Controls: two 32px round buttons (previous, next) below the track.
 
-### 2.7 Developer API block
+### 2.7 Promise block (replaces the testimonial)
 
-- Eyebrow: `FOR DEVELOPERS`. H2: **An API that gets out of your way.**
-- Text: "Create links, read analytics and receive webhooks from your own code. Every endpoint is documented in OpenAPI."
-- Button: primary "Read the API docs".
-- Visual: dark code card (radius 20px, #242424) with three small tabs: cURL, Response, Webhook. Illustrative content (must match the final OpenAPI spec before launch):
 
-```bash
-curl -X POST https://{api-domain}/api/v1/links \
   -H "Authorization: Bearer <api_key>" \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://example.com/spring-sale?utm_source=newsletter", "alias": "spring"}'
 ```
 
-```json
-{
-  "code": "spring",
-  "shortUrl": "https://{short-domain}/spring",
-  "status": "ACTIVE"
-}
-```
 
-### 2.8 Promise block (replaces the testimonial)
+### 2.7 Promise block (replaces the testimonial)
 
 - Large quote mark (Spectral 88px, olive).
 - Quote (Spectral 52px, 300): "A short link should never make anyone wait."
@@ -123,7 +106,7 @@ curl -X POST https://{api-domain}/api/v1/links \
 - Attribution row: small ByteURL mark, name "The ByteURL promise".
 - Media: 16:9 card with a product walkthrough video or looping screen capture, with the 52px play button. **If no video exists yet, show a static dashboard image with no play button, or hide the media and center the text.**
 
-### 2.9 Pricing
+### 2.8 Pricing
 
 - Eyebrow: `PRICING`. H2: **Simple plans that scale with you.**
 - Cards (limits from the architecture proposal; confirm in the billing phase and read them from config):
@@ -136,11 +119,10 @@ curl -X POST https://{api-domain}/api/v1/links \
 | Tracked clicks per month | 5,000                     | 100,000                              | 1,000,000                         |
 | Analytics history        | 30 days                   | 12 months                            | 36 months                         |
 | Team members             | 1                         | 5                                    | 25                                |
-| API rate limit           | 60 / min                  | 300 / min                            | 1,000 / min                       |
-| Extras                   | Core features             | Smart routing, webhooks, AI insights | Everything in Pro, plus audit log |
+| Extras                   | Core features             | Smart routing, AI insights           | Everything in Pro, plus audit log |
 | CTA                      | Start free (primary dark) | Choose Pro (secondary sand)          | Choose Business (primary dark)    |
 
-### 2.10 Trust grid (replaces the team grid)
+### 2.9 Trust grid (replaces the team grid)
 
 - H2: **Built with privacy and safety first.**
 - Three cards in the team-grid layout, each with a 76px icon pill, title (Inter 24px 600) and text (Plus Jakarta Sans 16px):
@@ -149,24 +131,24 @@ curl -X POST https://{api-domain}/api/v1/links \
   3. **Strict workspace isolation.** Each workspace's data is separated and covered by automated isolation tests.
 - Show each claim only after its backend phase has shipped.
 
-### 2.11 FAQ (5 items)
+### 2.10 FAQ (5 items)
 
-1. **What is ByteURL?** A link platform that shortens URLs and adds analytics, smart routing, safety checks and an API.
+1. **What is ByteURL?** A link platform that shortens URLs and adds analytics, smart routing and safety checks.
 2. **Is there a free plan?** Yes. The Free plan includes 50 active links and 5,000 tracked clicks per month.
 3. **Do you store my visitors' IP addresses?** No. Visitor identity is a salted hash that rotates daily, and raw IPs are never stored.
 4. **Can I use my own domain?** Not yet. Custom domains are on the roadmap.
 5. **What happens when a link expires or is flagged?** It stops redirecting immediately, and its owner is notified.
 
-### 2.12 Engineering notes (optional)
+### 2.11 Engineering notes (optional)
 
 - Eyebrow: `ENGINEERING`. Two blog cards with an amber "Engineering" tag, placeholder titles:
   - "How ByteURL generates collision-free short codes"
   - "Keeping redirects fast with a three-level cache"
 - Hide the whole section until real posts exist.
 
-### 2.13 Footer
+### 2.12 Footer
 
-- Columns: **Product** (Features, Pricing, Docs), **Developers** (API reference, Webhooks), **Legal** (Privacy, Terms), **Connect** (GitHub, LinkedIn, X).
+- Columns: **Product** (Features, Pricing), **Legal** (Privacy, Terms), **Connect** (GitHub, LinkedIn, X).
 - Bottom bar: "© {year} ByteURL. All rights reserved."
 - Theme toggle (light and dark).
 - Creator credit: avatar (32px, rotated -12deg) plus "Built by {creatorName}" linking to the creator's portfolio.
@@ -386,14 +368,6 @@ Load all except Satoshi through `next/font` (self-hosted, `display: swap`), impo
 - Carousel controls: 32px round buttons, background #5A5E33, arrow icon in cream.
 - Behavior: horizontal scroll-snap track; arrows scroll by one card; keyboard focusable; drag or swipe on touch.
 
-### Code card (new, developer block)
-
-- Radius 20px, background #242424, padding 20px, `--shadow-card`.
-- Tab row (cURL, Response, Webhook): Plus Jakarta Sans 12px 600 uppercase; active tab has a 2px #D1762C underline.
-- Code: Geist (or system monospace) 14px, line-height 1.7, text #F5EFE6; strings in #D1762C, keys in #E6DED5, comments in rgba(245,239,230,0.5).
-- Copy button: top right, 36px icon button, shows a check for 1.5s after copying.
-- Content scrolls inside the card (`overflow-x: auto`), never the page.
-
 ### Promise block
 
 - Quote mark: Spectral 88px in olive.
@@ -437,7 +411,7 @@ Load all except Satoshi through `next/font` (self-hosted, `display: swap`), impo
 ### Footer
 
 - Background: #F5EFE6, padding 80px 60px 40px.
-- Columns: Product, Developers, Legal, Connect. Heading 12px 600 #5E5E5E. Links 12px 500 #5A5E33 (or #242424).
+- Columns: Product, Legal, Connect. Heading 12px 600 #5E5E5E. Links 12px 500 #5A5E33 (or #242424).
 - Bottom bar: copyright 12px centered, #5E5E5E. Creator avatar 32px rotated -12deg.
 - Theme toggle: 40 x 22 pill, #E6DED5 background, 18px cream knob with shadow. Stores the choice, respects the system setting on first visit.
 
@@ -487,7 +461,7 @@ Load all except Satoshi through `next/font` (self-hosted, `display: swap`), impo
 - Charts: inline SVG using the palette above (no heavy chart library needed for the mockups).
 - Images: use `next/image`; ship the product illustrations as SVG or optimized WebP.
 - Keep marketing sections as server components where possible; only tabs, carousel, accordion, theme toggle and shorten bar need client code.
-- Config: put brand name, short domain, API domain, plan data and the creator name in one config module.
+- Config: put brand name, short domain, plan data and the creator name in one config module.
 - Replace any placeholder `{...}` value in this document before launch.
 
 ## 14. App (post-login) screens reuse the same system
@@ -503,7 +477,7 @@ Load all except Satoshi through `next/font` (self-hosted, `display: swap`), impo
 ## 15. Adaptation log (what changed from the Selene source)
 
 - Rebranded to ByteURL and rewrote all copy for a URL shortener.
-- Removed: second integrations ticker (replaced by the developer API block), testimonial video block (replaced by the promise block), team grid (replaced by the trust grid), "AI SaaS" wording.
+- Removed: second integrations ticker, testimonial video block (replaced by the promise block), team grid (replaced by the trust grid), "AI SaaS" wording.
 - Reworked: stats row to verified facts only; pricing to ByteURL plans; blog to optional engineering notes.
 - Added: shorten bar, code card, trust card, dark page theme tokens, accessible text colors, state definitions, app-screen guidance, honesty rules, reconstructed full shadow stacks.
 - Fixed from the source: malformed `success-alt` hex, default Framer link color, Framer-specific icon and library references.
