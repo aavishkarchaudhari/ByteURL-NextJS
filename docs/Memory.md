@@ -15,9 +15,12 @@
 - `Footer` shell driven by `src/config/site.js` with creator credit, rotated -12deg avatar (`public/avatar.png`), theme toggle, and static year configuration.
 - `BackToTop` button with keyboard accessibility and 44px touch target.
 - **Checkpoint A1 (API Foundation, No UI) completed and green.** Build and lint pass with zero errors and zero warnings.
+- **Checkpoint A2 (Auth UI and Flows) completed and green.** Implemented /login, /signup with hero-url-card handoff, /forgot-password, /reset-password, safeRedirect utility, session guard redirect with safe query-string next parameter, and mock adapter magic inputs. Build and lint pass with zero errors and zero warnings.
 - **Checkpoint W1 (App shell and workspace foundation, no UI) completed.**
 - **Checkpoint K2 (Links list) completed and green.** Route contract `/app/links` restored. Responsive mobile cards (`LinksCards`) and desktop table (`LinksTable`) toggle via responsive CSS display classes. Shared `CopyButton` and `StatusBadge` extracted. `RowActions` provides permission-checked copy, destination launch, edit, archive/restore, and delete confirmation dialog with accessible focus management.
-- **Checkpoints K3, K4, and K5 are not started.**
+- **Checkpoint K4 (Edit link form and unsaved changes guard) completed and green.** Implemented `EditLinkForm` with react-hook-form and zod, destination URL (http/https only, max 2048) and optional title (max 120), read-only alias with "The alias cannot be changed after creation.", view-only mode for viewers, archive/restore control with confirm dialog for archive, delete alert-dialog naming alias in plain text with autofocus cancel, and unsaved changes guard (beforeunload and discard dialog for in-page navigation).
+- **Checkpoint K5 (Bulk select and actions) completed and green.** Implemented `useBulkSelect` hook, table header checkbox with indeterminate state, row checkboxes on table and cards, sticky `SelectionBar` with polite aria-live count, bulk archive and bulk delete with counts and partial failure retention, and filter/query change auto-clear.
+- **Phase 2 (Finish links) completed and green.** Search, filter (All, Active, Archived), sort, pagination, and clicks column with analytics tooltip verified.
 
 ## Key Decisions
 
@@ -29,11 +32,11 @@
 6. **Query Parameter Handling**: `/signup` utilizes a client component (`SignupContent`) wrapped in a React `Suspense` boundary to read `?url=` without breaking static generation or SSR guarantees.
 7. **Prerender Determinism**: Footer year is supplied statically via `siteConfig.brand.year` rather than dynamic date evaluation during prerender to ensure deterministic static page generation under Next.js 16 Partial Prerendering.
 8. **Hydration-Safe Client State**: `ThemeToggle` utilizes `useSyncExternalStore` to avoid cascading render and effect-state lint errors while ensuring zero hydration mismatch.
-9. **Auth Token Storage**: DEFERRED. `authService.js` has no-op `storeTokens`/`clearTokens` stubs. The `API_CREDENTIALS_POLICY` constant in `client.js` is set to `"omit"` pending the storage decision.
+9. **Auth Token Storage**: UNDECIDED. Never use localStorage, sessionStorage, or document.cookie for tokens or passwords per ByteURL rules. In-memory mock session state is used for development. Live token storage strategy is deferred until backend authentication specification is finalized.
 10. **API Mode**: Controlled by `NEXT_PUBLIC_API_MODE`. Default is `"mock"` until backend auth ships. `"live"` path stubs throw a clear error. The mock adapter is loaded via dynamic `import()` so it is conditionally tree-shakable in production.
 11. **Toaster**: Sonner `<Toaster />` mounted once in root layout inside `ThemeProvider`, styled with DESIGN.md glass tokens. For non-form feedback only.
 12. **Workspace service boundary**: Screens will call only `workspaceService`. Its mock adapter is selected only when `NEXT_PUBLIC_API_MODE=mock`; live workspace endpoints remain intentionally unimplemented.
-13. **Session guard boundary**: `requireSession()` is the single temporary guard module. It delegates to `authService.getSession()` and can be replaced with a server-session check when token storage is decided. Next.js 16.4.3 documentation recommends checks close to protected data or rendered pages; Proxy is optional and not a complete authorization solution.
+13. **Session guard boundary**: `requireSession()` is the single temporary guard module. It redirects unauthenticated visitors to `/login?next=<encoded current path>` using `URLSearchParams` and `getSafeRedirect`. If the user is already logged in and opens `/login` or `/signup`, redirect to the app home is skipped on the server because token storage is undecided and session state is in-memory mock only, making an SSR check not cheap without cookies. Next.js 16.4.3 documentation recommends checks close to protected data or rendered pages.
 14. **Workspace UI extension**: Existing warm cream, olive, amber, glass, radius, and shadow tokens will be reused. No new visual tokens were added in W1.
 15. **Links feature flag**: `mockLinksFeatureOverride` enables `features.links` only when `NEXT_PUBLIC_API_MODE=mock`. Live mode remains disabled until Phase 3 ships.
 16. **Links service boundary**: Future screens call only `linkService`, which owns the temporary page-number pagination contract and dynamically loads the mock adapter only in mock mode.
@@ -55,9 +58,12 @@
 
 - Every link record, list result, pagination shape, mutation payload, status value, quota error, and error code in `src/lib/links/mockLinkAdapter.js` is assumed, to be replaced by the OpenAPI spec.
 - Mock list pagination is page-number based and returns `{ items, page, pageSize, totalCount, totalPages }`. This is assumed, to be replaced by the OpenAPI spec.
-- Link validation assumes an HTTP(S) destination maximum of 2,048 characters, aliases of 3 to 64 lowercase alphanumeric and hyphen characters, optional titles of at most 120 characters, and up to 10 tags of 32 characters. These rules are assumed, to be replaced by the OpenAPI spec.
+- Link validation assumes an HTTP(S) destination maximum of 2,048 characters, aliases of 3 to 32 characters (letters, digits, hyphen, underscore; cannot start or end with a hyphen or underscore; case-insensitive reserved alias check), and optional titles of at most 120 characters. These rules are assumed, to be replaced by the OpenAPI spec.
 - `buildShortUrl()` assumes an HTTPS display URL from `NEXT_PUBLIC_SHORT_DOMAIN`. The backend owns redirects; the frontend never performs or simulates them.
 - Mock quota uses the configured Free plan active-link limit because a workspace plan field is not yet defined. This is assumed, to be replaced by the OpenAPI spec and plans API.
+- The alias cannot be changed after creation. This rule is assumed, to be replaced by the OpenAPI spec.
+- Bulk archive and bulk delete operations return per-item outcome results `[{ id, success, error }]` to support partial failure tracking. This shape is assumed, to be replaced by the OpenAPI spec.
+- Link status query filter accepts `all`, `active`, and `archived` values. This is assumed, to be replaced by the OpenAPI spec.
 
 ## Workspace Assumptions (to be replaced by the OpenAPI spec)
 
@@ -90,6 +96,7 @@ The following shapes are guessed/assumed and MUST be replaced when the backend p
 - **Signup endpoint**: `POST /api/v1/auth/signup` with `{ name, email, password }` body returning `{ userId }`.
 - **Forgot password endpoint**: `POST /api/v1/auth/forgot-password` with `{ email }` body returning 204.
 - **Reset password endpoint**: `POST /api/v1/auth/reset-password` with `{ token, newPassword }` body returning 204.
+- **Password rules**: Password minimum 8 characters with strength rules (zod schema) are assumed, to be replaced by the OpenAPI spec.
 - **Error codes**: All codes in `errorMessages.js` are assumed until the backend error code registry is published.
 
 ## Installed Versions (Verified on October 28, 2026)
@@ -128,6 +135,81 @@ The following shapes are guessed/assumed and MUST be replaced when the backend p
 
 - `NEXT_PUBLIC_API_MODE=live` intentionally has no implemented workspace or links adapter. All live endpoint paths and payloads remain assumed, to be replaced by the OpenAPI spec.
 
+## Checkpoint L2: Hero, Shorten Bar, Dashboard Mockup, Capability Marquee (Completed October 29, 2026)
+
+- **Status**: Completed (JOB A: shorten bar and validateUrl helper; JOB B: hero section and dashboard mockup; JOB C: capability marquee and landing page assembly).
+- **Shorten Bar Flow**:
+  - `validateUrl(input)`: Validates length (up to 2048 characters), requires `http://` or `https://` protocol, rejects empty or invalid links.
+  - Form routes valid URLs to `/signup?url=<encoded>` using `new URLSearchParams()`.
+  - Feature-detected clipboard paste via `useSyncExternalStore` (zero SSR/hydration mismatch).
+  - Keyboard shortcut: `/` key focuses the input when not focused on an interactive form control.
+  - Reassurance text: "Free account required to save and manage links."
+- **Dashboard Mockup**:
+  - Pure decorative SVG/HTML panel with `aria-hidden="true"`, zero focusable elements.
+  - Responsive 3D perspective tilt disabled on mobile and under `prefers-reduced-motion`.
+  - Sample generic metrics and sparkline without fake user or external brand claims.
+- **Capability Marquee**:
+  - Infinite CSS keyframe animation (`@keyframes marquee`) with edge fade masks.
+  - Pauses on hover and focus-within; includes accessible 44px toggle button with `aria-pressed`.
+  - Static wrapped flex grid fallback under `prefers-reduced-motion` with pause button hidden.
+  - Configured via `siteConfig.capabilityChips` with "Soon" tags on unshipped features.
+- **Config Keys Added to `src/config/site.js`**:
+  - Feature flags: `oneTimeLinks: false`, `tags: false`, `campaigns: false`.
+  - Data: `capabilityChips` array (label, lucide icon, featureFlag).
+- **Decisions Made**:
+  - Used `useSyncExternalStore` for clipboard API detection to eliminate client/server hydration mismatches without `setState` in effects.
+  - Strictly honest microcopy with zero speed, price, or user volume claims.
+
+## Phase 2: Finish Links (K4, K5, and Search/Filter/Sort Verification) (Completed October 29, 2026)
+
+- **Status**: Completed (JOB A: Edit link form and unsaved changes guard; JOB B: Bulk select and actions; JOB C: Search, filter, sort verification and cleanup).
+- **Edit Link Form and Guard (K4)**:
+  - `EditLinkForm`: react-hook-form with zod schema. Fields: destination URL (required, trimmed, URL constructor validation, http/https only, max 2048) and title (optional, max 120). Read-only alias text with "The alias cannot be changed after creation." Never blocks paste.
+  - Save button: disabled when pristine or pending, fixed width, pending spinner. On success: toast "Link saved", refetch, reset form, announce through aria-live. Inline field errors, `role="alert"` for server errors with correlation ID. No optimistic UI.
+  - Archive/restore control with confirmation dialog for archive. Delete button (only when allowed by `can(role, "links.delete")`) opens alert-dialog naming alias in plain text with autofocus Cancel; on confirm deletes link and redirects to `/app/links`.
+  - View-only mode: when `can(role, "links.edit")` is false, renders plain text values with "You have view-only access."
+  - Unsaved changes guard: `beforeunload` listener attached only while dirty. In-page navigation (Back link, Cancel, and Delete) triggers "Discard unsaved changes?" dialog with "Keep editing" (default focus) and "Discard". No router monkey-patching and no global link click interceptors.
+- **Bulk Select (K5)**:
+  - `useBulkSelect` hook manages selection state.
+  - Desktop table: checkbox column with "select all on this page" header checkbox supporting indeterminate state (`Minus` icon and `aria-checked="mixed"`). Row checkboxes with accessible alias aria-label.
+  - Mobile cards: matching accessible checkbox per card.
+  - Sticky `SelectionBar`: polite `aria-live` count ("N selected"), "Archive selected", "Delete selected" (alert-dialog with count and irreversibility warning, autofocus Cancel), and "Clear selection". Permissions checked via `can()`.
+  - Partial failure: returns per-ID outcomes; toasts counts (e.g. "3 archived, 1 failed"), failed IDs stay selected, server errors display correlation ID. Never fails silently. Escape does not clear selection. Selection auto-clears on filter/search/page changes.
+- **Verification & Cleanup**:
+  - Filter: added "All" option to status filter (`all`, `active`, `archived`). Debounced search (alias, destination, title), sort (Newest, Oldest, Alias A to Z), and pagination verified via URL query string. Invalid query values silently default.
+  - Table clicks column: displays a dash with tooltip "Available with analytics" while `features.analytics` is false. Zero fake numbers added.
+  - README updated with comprehensive mock test instructions.
+
+## Phase 3: Landing Middle (Feature Tabs, Stats Row, Promise Block, Feature Carousel) (Completed October 29, 2026)
+
+- **Status**: Completed (JOB A: Feature tabs; JOB B: Stats row and promise block; JOB C: Feature carousel and documentation).
+- **Feature Tabs (L3 - Job A)**:
+  - Six topics aligned with feature flags: Click analytics, QR codes and link controls, Smart routing, Link safety, Bulk CSV and UTM, Tags and campaigns.
+  - Tabs show a "Soon" pill when the corresponding flag in `siteConfig.features` is `false`.
+  - 6-second auto-advance with continuous CSS progress bar. Pauses on hover and focus-within. Stops permanently after any user-initiated tab selection.
+  - Active only when visible in viewport (`IntersectionObserver`) and page is active (`document.visibilityState === "visible"`). Includes manual Pause/Resume tour button with `aria-pressed`.
+  - Under `prefers-reduced-motion`: no auto-advance, no progress animation, instant tab switching without cross-fade.
+  - Zero layout shift: preview panels share a stacked CSS grid (`col-start-1 row-start-1`). Previews are purely decorative (`aria-hidden="true"`, zero focusable elements).
+- **Stats Row and Promise Block (L3 - Job B)**:
+  - Stats computed strictly from config via `src/lib/stats/buildStats.js` and `siteConfig.statsRow`: Free plan active links limit (with "Proposed" badge), workspace roles count, and link controls count.
+  - `measuredLatency` set to `undefined` in `siteConfig`. Stat is verified absent both in build and manual test.
+  - Zero numbers hardcoded into component code.
+  - `CountUp`: runs once via `IntersectionObserver`, reserves width using `tabular-nums` and `minWidth: ${ch}ch`, announces final value to screen readers immediately (`aria-label` and `sr-only`), and renders final value instantly on `prefers-reduced-motion`.
+  - `PromiseBlock`: Spectral 88px olive quote mark, quote ("A short link should never make anyone wait."), calm body copy, three calm commitment cards (backend-first redirects, link safety verification, transparent error states), and attribution avatar ("The ByteURL promise"). Zero performance claims or latency numbers.
+- **Feature Carousel (L3 - Job C)**:
+  - Configured via `siteConfig.featureCarousel` (6 items with benefit-level descriptions, stat chips, and feature flags).
+  - CSS scroll-snap track with native swipe and drag support.
+  - Previous and Next buttons (44px min touch target, text `aria-label`, disabled at boundary ends).
+  - Accessible carousel semantics: container `role="region"`, `aria-roledescription="carousel"`, keyboard focusable with Left and Right arrow navigation; slides `role="group"`, `aria-roledescription="slide"`, `aria-label="N of 6"`.
+  - Off-screen slides marked `inert` using an `IntersectionObserver` to keep Tab order focused on visible content.
+  - Reduced motion respects instant scroll jumps (`behavior: "auto"`).
+- **Config Keys Added to `src/config/site.js`**:
+  - `featureTabs`: Array of 6 tab items (id, label, icon, title, description, bullets, featureFlag, preview).
+  - `linkControlsList`: Array of 4 link controls.
+  - `measuredLatency`: `undefined` (top-level and in `features`).
+  - `statsRow`: Array of stat definitions with `getValue` and conditional predicate.
+  - `featureCarousel`: Array of 6 cards (id, title, description, icon, statChip, featureFlag, preview).
+
 ## Next Task
 
-- **Checkpoint K3 (Create Link Dialog)**: Implement the create link dialog/sheet with long URL validation, custom alias availability check, tags input, and quota validation.
+- **Phase 4**: Landing bottom (L4: Pricing cards from `siteConfig.plans`, Trust grid, FAQ accordion, Final CTA, and Footer integration).

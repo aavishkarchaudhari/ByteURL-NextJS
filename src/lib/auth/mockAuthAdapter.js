@@ -79,6 +79,20 @@ function resolveOutcome(email) {
         }),
       };
 
+    case "taken@example.test":
+      return {
+        type: "error",
+        error: new ApiError({
+          status: 409,
+          title: "Conflict",
+          code: "SIGNUP_EMAIL_TAKEN",
+          correlationId: "mock-corr-0008",
+          fieldErrors: [
+            { field: "email", message: "This email is already registered." },
+          ],
+        }),
+      };
+
     default:
       return { type: "success" };
   }
@@ -131,13 +145,21 @@ export async function mockSignup({ email }) {
  */
 export async function mockRequestPasswordReset({ email }) {
   await delay(MOCK_DELAY_MS);
-  // rate-limit magic email is the only failure path here
+  // rate-limit and server error magic emails
   if (email.toLowerCase() === "fail-ratelimit@example.test") {
     throw new ApiError({
       status: 429,
       title: "Too Many Requests",
       code: "AUTH_RATE_LIMITED",
       correlationId: "mock-corr-0005",
+    });
+  }
+  if (email.toLowerCase() === "fail-server@example.test") {
+    throw new ApiError({
+      status: 500,
+      title: "Internal Server Error",
+      code: "INTERNAL_ERROR",
+      correlationId: "mock-corr-0004",
     });
   }
   // All other emails: silent success (no account enumeration).

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { buildShortUrl } from "@/lib/links/shortUrl";
+import { Checkbox } from "@/components/ui/checkbox";
 import { CopyButton } from "./copy-button";
 import { StatusBadge } from "./status-badge";
 import { RowActions } from "./row-actions";
@@ -18,7 +19,14 @@ function formatDate(dateString) {
   });
 }
 
-export function LinksCards({ links, workspaceId, role, onSuccess }) {
+export function LinksCards({
+  links,
+  workspaceId,
+  role,
+  onSuccess,
+  selectedIds = [],
+  onToggleOne,
+}) {
   return (
     <div className="space-y-3">
       {links.map((link) => (
@@ -26,30 +34,39 @@ export function LinksCards({ links, workspaceId, role, onSuccess }) {
           key={link.id}
           className="border-border bg-card rounded-xl border p-4 shadow-sm"
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <Link
-                  className="text-olive truncate font-medium hover:underline"
-                  href={`${siteConfig.routes.links}/${link.id}`}
-                >
-                  {buildShortUrl(link.alias)}
-                </Link>
-                <CopyButton alias={link.alias} />
-              </div>
-              <p
-                className="text-muted-foreground mt-1 truncate text-xs"
-                title={link.destination}
-              >
-                {link.destination}
-              </p>
+          <div className="flex items-start gap-3">
+            <div className="pt-1">
+              <Checkbox
+                checked={selectedIds.includes(link.id)}
+                onCheckedChange={() => onToggleOne?.(link.id)}
+                aria-label={`Select ${link.alias}`}
+              />
             </div>
-            <RowActions
-              link={link}
-              workspaceId={workspaceId}
-              role={role}
-              onSuccess={onSuccess}
-            />
+            <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <Link
+                    className="text-olive truncate font-medium hover:underline"
+                    href={`${siteConfig.routes.links}/${link.id}`}
+                  >
+                    {buildShortUrl(link.alias)}
+                  </Link>
+                  <CopyButton alias={link.alias} />
+                </div>
+                <p
+                  className="text-muted-foreground mt-1 truncate text-xs"
+                  title={link.destination}
+                >
+                  {link.destination}
+                </p>
+              </div>
+              <RowActions
+                link={link}
+                workspaceId={workspaceId}
+                role={role}
+                onSuccess={onSuccess}
+              />
+            </div>
           </div>
 
           <div className="border-border/60 mt-3 flex items-center justify-between border-t pt-3 text-xs">

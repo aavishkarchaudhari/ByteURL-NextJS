@@ -12,6 +12,8 @@ import { LinksTable } from "./links-table";
 import { LinksCards } from "./links-cards";
 import { LinkListSkeleton } from "./link-list-skeleton";
 import { LinkPagination } from "./link-pagination";
+import { SelectionBar } from "./selection-bar";
+import { useBulkSelect } from "@/hooks/use-bulk-select";
 
 export function LinksList() {
   const { currentWorkspace, role } = useWorkspace();
@@ -19,15 +21,26 @@ export function LinksList() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
-  const query = useMemo(
-    () => ({
+  const query = useMemo(() => {
+    const rawStatus = searchParams.get("status");
+    const status = ["all", "active", "archived"].includes(rawStatus)
+      ? rawStatus
+      : "active";
+    const rawSort = searchParams.get("sort");
+    const sort = ["newest", "oldest", "alias"].includes(rawSort)
+      ? rawSort
+      : "newest";
+    const rawPage = Number.parseInt(searchParams.get("page") ?? "1", 10);
+    const page =
+      Number.isInteger(rawPage) && rawPage > 0 ? String(rawPage) : "1";
+
+    return {
       search: searchParams.get("search") ?? "",
-      status: searchParams.get("status") ?? "active",
-      sort: searchParams.get("sort") ?? "newest",
-      page: searchParams.get("page") ?? "1",
-    }),
-    [searchParams]
-  );
+      status,
+      sort,
+      page,
+    };
+  }, [searchParams]);
   const { data, error, isLoading, refetch } = useLinks(
     currentWorkspace?.id,
     query
@@ -35,6 +48,13 @@ export function LinksList() {
   const limit = siteConfig.plans.list.find(
     (plan) => plan.id === "free"
   ).activeLinks;
+
+  const bulkSelect = useBulkSelect(data?.items ?? []);
+  const { clearSelection } = bulkSelect;
+
+  useEffect(() => {
+    clearSelection();
+  }, [query.page, query.search, query.status, query.sort, clearSelection]);
 
   const updateQuery = useCallback(
     (changes) => {
@@ -55,15 +75,22 @@ export function LinksList() {
     [pathname, router, searchParams]
   );
 
+  const [prevQuerySearch, setPrevQuerySearch] = useState(query.search);
+  if (prevQuerySearch !== query.search) {
+    setPrevQuerySearch(query.search);
+    setSearch(query.search);
+  }
+
   useEffect(() => {
     const timer = setTimeout(() => {
       if (search !== query.search) updateQuery({ search, page: "1" });
     }, 300);
     return () => clearTimeout(timer);
   }, [search, query.search, updateQuery]);
+
   const hasFilters =
     Boolean(query.search) ||
-    query.status === "archived" ||
+    query.status !== "active" ||
     query.sort !== "newest";
 
   return (
@@ -115,6 +142,18 @@ export function LinksList() {
         </div>
       ) : data?.items.length ? (
         <>
+          {bulkSelect.selectedIds.length > 0 && (
+            <div className="mt-4">
+              <SelectionBar
+                selectedIds={bulkSelect.selectedIds}
+                onClearSelection={bulkSelect.clearSelection}
+                setSelectedIds={bulkSelect.setSelectedIds}
+                workspaceId={currentWorkspace?.id}
+                role={role}
+                onSuccess={refetch}
+              />
+            </div>
+          )}
           <div className="mt-6">
             <div className="hidden md:block">
               <LinksTable
@@ -122,6 +161,11 @@ export function LinksList() {
                 workspaceId={currentWorkspace?.id}
                 role={role}
                 onSuccess={refetch}
+                selectedIds={bulkSelect.selectedIds}
+                onToggleOne={bulkSelect.toggleOne}
+                onToggleAll={bulkSelect.toggleAll}
+                isAllSelected={bulkSelect.isAllSelected}
+                isIndeterminate={bulkSelect.isIndeterminate}
               />
             </div>
             <div className="md:hidden">
@@ -130,6 +174,8 @@ export function LinksList() {
                 workspaceId={currentWorkspace?.id}
                 role={role}
                 onSuccess={refetch}
+                selectedIds={bulkSelect.selectedIds}
+                onToggleOne={bulkSelect.toggleOne}
               />
             </div>
           </div>

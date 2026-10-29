@@ -15,7 +15,7 @@ export function LinksToolbar({ query, onQueryChange }) {
         />
         <input
           className="border-input bg-card h-11 w-full rounded-lg border py-2 pr-3 pl-10 text-sm"
-          defaultValue={query.search}
+          value={query.search}
           onChange={(event) =>
             onQueryChange({ search: event.target.value, page: "1" })
           }
@@ -30,6 +30,7 @@ export function LinksToolbar({ query, onQueryChange }) {
           onQueryChange({ status: event.target.value, page: "1" })
         }
       >
+        <option value="all">All</option>
         <option value="active">Active</option>
         <option value="archived">Archived</option>
       </select>

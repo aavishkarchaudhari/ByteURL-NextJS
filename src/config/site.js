@@ -1,3 +1,5 @@
+import { reservedAliases } from "./reservedAliases.js";
+
 const apiMode = process.env.NEXT_PUBLIC_API_MODE || "mock";
 const mockLinksFeatureOverride = apiMode === "mock";
 
@@ -29,10 +31,12 @@ export const siteConfig = {
     forgotPassword: "/forgot-password",
     resetPassword: "/reset-password",
     app: "/app",
+    appHome: "/app",
+    links: "/app/links",
+    appLinks: "/app/links",
     workspaceSettings: "/app/settings/workspace",
     memberSettings: "/app/settings/members",
     profileSettings: "/app/settings/profile",
-    links: "/app/links",
   },
   announcement: {
     enabled: false,
@@ -100,9 +104,13 @@ export const siteConfig = {
     customDomains: false,
     auditLog: false,
     workspaces: false,
+    linkControls: false,
+    oneTimeLinks: false,
+    tags: false,
+    campaigns: false,
     links: mockLinksFeatureOverride,
     razorpay: false,
-    measuredLatency: null,
+    measuredLatency: undefined,
     auth: {
       login: true,
       signup: true,
@@ -113,21 +121,214 @@ export const siteConfig = {
   linkRules: {
     destinationMaxLength: 2_048,
     aliasMinLength: 3,
-    aliasMaxLength: 64,
+    aliasMaxLength: 32,
     titleMaxLength: 120,
     tagsMaxCount: 10,
     tagMaxLength: 32,
-    reservedAliases: [
-      "admin",
-      "api",
-      "app",
-      "auth",
-      "login",
-      "logout",
-      "settings",
-      "signup",
-    ],
+    reservedAliases,
   },
+  linkControlsList: [
+    "Password protection",
+    "Link expiry",
+    "Click limits",
+    "One-time redirect",
+  ],
+  measuredLatency: undefined,
+  statsRow: [
+    {
+      id: "free-links",
+      label: "Active links on Free plan",
+      tag: "Proposed",
+      getValue: (cfg) => cfg.plans?.list?.find((p) => p.id === "free")?.activeLinks ?? 50,
+    },
+    {
+      id: "roles",
+      label: "Workspace roles",
+      getValue: (cfg) => (Array.isArray(cfg.roles) ? cfg.roles.length : 4),
+    },
+    {
+      id: "link-controls",
+      label: "Link control options",
+      getValue: (cfg) => (Array.isArray(cfg.linkControlsList) ? cfg.linkControlsList.length : 4),
+    },
+    {
+      id: "latency",
+      label: "p95 redirect latency",
+      suffix: "ms",
+      getValue: (cfg) => cfg.measuredLatency ?? cfg.features?.measuredLatency,
+      condition: (cfg) => {
+        const val = cfg.measuredLatency ?? cfg.features?.measuredLatency;
+        return typeof val === "number" && !Number.isNaN(val);
+      },
+    },
+  ],
+  capabilityChips: [
+    { label: "Click analytics", icon: "BarChart2", featureFlag: "analytics" },
+    { label: "QR codes", icon: "QrCode", featureFlag: "qrCodes" },
+    { label: "Link expiry", icon: "Clock", featureFlag: "linkExpiry" },
+    { label: "Password protection", icon: "Lock", featureFlag: "passwordLinks" },
+    { label: "One-time links", icon: "Zap", featureFlag: "oneTimeLinks" },
+    { label: "Bulk CSV", icon: "FileSpreadsheet", featureFlag: "bulkCsv" },
+    { label: "UTM builder", icon: "Tag", featureFlag: "utmBuilder" },
+    { label: "Tags", icon: "Tags", featureFlag: "tags" },
+    { label: "Campaigns", icon: "Layers", featureFlag: "campaigns" },
+    { label: "Smart routing", icon: "Route", featureFlag: "smartRouting" },
+    { label: "Link safety scans", icon: "ShieldCheck", featureFlag: "linkSafety" },
+  ],
+  featureTabs: [
+    {
+      id: "analytics",
+      label: "Click analytics",
+      icon: "BarChart2",
+      title: "Know who clicked, and from where",
+      description:
+        "Track visitors, countries, devices, and referrers for every link you share.",
+      bullets: [
+        "Review visitor counts and referrers over configurable time windows.",
+        "Inspect geographic distributions by country without storing raw IP addresses.",
+        "Filter analytics by individual short links or workspaces.",
+      ],
+      featureFlag: "analytics",
+      preview: "analytics",
+    },
+    {
+      id: "qr-controls",
+      label: "QR & link controls",
+      icon: "Sliders",
+      title: "Protect and control link access",
+      description:
+        "Set expiration dates, click limits, passwords, and generate touchless QR codes.",
+      bullets: [
+        "Configure expiration dates and optional click limits for limited-time offers.",
+        "Add password protection or one-time redirect rules to sensitive links.",
+        "Generate downloadable vector and raster QR codes for offline scanning.",
+      ],
+      featureFlag: "linkControls",
+      preview: "qr-controls",
+    },
+    {
+      id: "routing",
+      label: "Smart routing",
+      icon: "Route",
+      title: "Send every visitor to the right place",
+      description:
+        "Route traffic by device, country, or split traffic across destinations.",
+      bullets: [
+        "Deliver iOS and Android users directly to their respective app stores.",
+        "Route international visitors to localized regional pages automatically.",
+        "Distribute inbound visitors across destinations for staged rollouts.",
+      ],
+      featureFlag: "smartRouting",
+      preview: "routing",
+    },
+    {
+      id: "safety",
+      label: "Link safety",
+      icon: "ShieldCheck",
+      title: "Keep every link clean and operational",
+      description:
+        "Automated destination checks detect broken targets and suspicious links.",
+      bullets: [
+        "Verify destination availability before links go live to customers.",
+        "Re-scan redirect targets on a regular background schedule.",
+        "Flag unreachable or harmful destinations to protect visitor trust.",
+      ],
+      featureFlag: "linkSafety",
+      preview: "safety",
+    },
+    {
+      id: "bulk-utm",
+      label: "Bulk CSV & UTM",
+      icon: "FileSpreadsheet",
+      title: "Manage links and campaign parameters at scale",
+      description:
+        "Import link batches via CSV and build standardized campaign UTM tags.",
+      bullets: [
+        "Create and update short links in bulk using structured CSV spreadsheets.",
+        "Append UTM campaign parameters cleanly without manual typing errors.",
+        "Export workspace links and destination targets whenever needed.",
+      ],
+      featureFlag: "bulkCsv",
+      preview: "bulk-utm",
+    },
+    {
+      id: "campaigns",
+      label: "Tags & campaigns",
+      icon: "Tags",
+      title: "Organize links across teams and projects",
+      description:
+        "Group related links with custom tags and workspace campaign labels.",
+      bullets: [
+        "Tag links by channel, department, or content initiative.",
+        "Filter workspace tables quickly using multiple assigned tags.",
+        "Audit link ownership and performance across organized campaigns.",
+      ],
+      featureFlag: "campaigns",
+      preview: "campaigns",
+    },
+  ],
+  featureCarousel: [
+    {
+      id: "custom-aliases-qr",
+      title: "Custom aliases and QR codes",
+      description:
+        "Pick a memorable alias and download a scannable QR code in one click.",
+      icon: "QrCode",
+      statChip: "PNG and SVG",
+      featureFlag: "qrCodes",
+      preview: "qr",
+    },
+    {
+      id: "password-expiry",
+      title: "Password and expiring links",
+      description:
+        "Protect sensitive links and let campaigns end on their own schedule.",
+      icon: "Clock",
+      statChip: "Date or click limit",
+      featureFlag: "linkExpiry",
+      preview: "expiry",
+    },
+    {
+      id: "bulk-csv",
+      title: "Bulk CSV",
+      description:
+        "Create hundreds of links at once and export them whenever you need.",
+      icon: "FileSpreadsheet",
+      statChip: "Import and export",
+      featureFlag: "bulkCsv",
+      preview: "bulk",
+    },
+    {
+      id: "utm-campaigns",
+      title: "UTM and campaigns",
+      description:
+        "Group links into campaigns and build UTM parameters without typos.",
+      icon: "Tag",
+      statChip: "Tag once",
+      featureFlag: "utmBuilder",
+      preview: "utm",
+    },
+    {
+      id: "workspaces-roles",
+      title: "Workspaces and roles",
+      description:
+        "Invite your team and control who can view, edit or manage links.",
+      icon: "Users",
+      statChip: "4 roles",
+      featureFlag: "workspaces",
+      preview: "workspaces",
+    },
+    {
+      id: "smart-routing",
+      title: "Smart routing",
+      description:
+        "Direct visitors to tailored destinations based on device platform or country.",
+      icon: "Route",
+      statChip: "Device & geo",
+      featureFlag: "smartRouting",
+      preview: "routing",
+    },
+  ],
   appNavItems: [
     { label: "Overview", href: "/app", feature: null },
     { label: "Links", href: null, feature: "links" },

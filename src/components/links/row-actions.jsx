@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   MoreHorizontal,
   Copy,
@@ -11,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { siteConfig } from "@/config/site";
 import { can } from "@/config/permissions";
 import { linkService } from "@/lib/links/linkService";
 import { buildShortUrl } from "@/lib/links/shortUrl";
@@ -122,12 +124,16 @@ export function RowActions({ link, workspaceId, role, onSuccess }) {
           </DropdownMenuItem>
 
           {canEdit && (
-            <DropdownMenuItem disabled className="cursor-not-allowed opacity-50">
+            <DropdownMenuItem
+              render={
+                <Link
+                  href={`${siteConfig.routes.links}/${link.id}`}
+                  className="flex w-full items-center gap-2"
+                />
+              }
+            >
               <Pencil aria-hidden="true" size={15} strokeWidth={1.5} />
               <span>Edit</span>
-              <span className="text-muted-foreground ml-auto text-xs font-medium">
-                Soon
-              </span>
             </DropdownMenuItem>
           )}
 

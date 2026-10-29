@@ -51,6 +51,14 @@ function throwMagicFailure(value) {
       [{ field: "alias", message: "This alias is taken. Try another." }]
     );
   }
+  if (input.includes("fail-quota")) {
+    throw apiError(
+      409,
+      "Link quota reached",
+      "LINK_QUOTA_REACHED",
+      "mock-link-0008"
+    );
+  }
   const failures = {
     "fail-forbidden": [403, "FORBIDDEN", "mock-link-0001"],
     "fail-not-found": [404, "NOT_FOUND", "mock-link-0002"],
@@ -76,7 +84,7 @@ function getFreePlanLimit() {
 }
 
 function validateLinkInput(data) {
-  if (data.alias && reservedAliases.includes(data.alias)) {
+  if (data.alias && reservedAliases.includes(data.alias.toLowerCase())) {
     throw apiError(
       422,
       "Alias is reserved",
@@ -117,7 +125,9 @@ function normalizeQuery(query = {}) {
     search: String(query.search ?? "")
       .trim()
       .toLowerCase(),
-    status: query.status === "archived" ? "archived" : "active",
+    status: ["active", "archived", "all"].includes(query.status)
+      ? query.status
+      : "active",
     sort: ["oldest", "alias"].includes(query.sort) ? query.sort : "newest",
     tags: Array.isArray(query.tags) ? query.tags : [],
   };
@@ -126,7 +136,10 @@ function normalizeQuery(query = {}) {
 function listResult(workspaceId, query) {
   const normalized = normalizeQuery(query);
   const filtered = getWorkspaceLinks(workspaceId)
-    .filter((link) => link.status === normalized.status)
+    .filter((link) => {
+      if (normalized.status === "all") return true;
+      return link.status === normalized.status;
+    })
     .filter((link) => {
       if (!normalized.search) return true;
       return [link.alias, link.destination, link.title]
@@ -182,7 +195,10 @@ export async function mockCreateLink(workspaceId, data) {
       "mock-link-0008"
     );
   }
-  if (data.alias && links.some((link) => link.alias === data.alias)) {
+  if (
+    data.alias &&
+    links.some((link) => link.alias.toLowerCase() === data.alias.toLowerCase())
+  ) {
     throw apiError(
       409,
       "Alias already exists",
@@ -251,18 +267,42 @@ export async function mockBulkArchive(workspaceId, linkIds) {
   await delay();
   throwMagicFailure(linkIds);
   const links = getWorkspaceLinks(workspaceId);
-  links.forEach((link) => {
-    if (linkIds.includes(link.id)) link.status = "archived";
+  const results = linkIds.map((id) => {
+    if (
+      String(id).toLowerCase().includes("fail-item") ||
+      String(id).toLowerCase().includes("fail-one")
+    ) {
+      return { id, success: false, error: "Could not archive link" };
+    }
+    const link = links.find((item) => item.id === id);
+    if (!link) {
+      return { id, success: false, error: "Link not found" };
+    }
+    link.status = "archived";
+    return { id, success: true };
   });
-  return links.filter((link) => linkIds.includes(link.id));
+  results.results = results;
+  return results;
 }
 
 export async function mockBulkDelete(workspaceId, linkIds) {
   await delay();
   throwMagicFailure(linkIds);
   const links = getWorkspaceLinks(workspaceId);
-  linksByWorkspace.set(
-    workspaceId,
-    links.filter((link) => !linkIds.includes(link.id))
-  );
+  const results = linkIds.map((id) => {
+    if (
+      String(id).toLowerCase().includes("fail-item") ||
+      String(id).toLowerCase().includes("fail-one")
+    ) {
+      return { id, success: false, error: "Could not delete link" };
+    }
+    const index = links.findIndex((item) => item.id === id);
+    if (index === -1) {
+      return { id, success: false, error: "Link not found" };
+    }
+    links.splice(index, 1);
+    return { id, success: true };
+  });
+  results.results = results;
+  return results;
 }
