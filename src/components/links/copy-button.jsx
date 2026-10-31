@@ -20,14 +20,24 @@ export function CopyButton({ alias }) {
   return (
     <button
       type="button"
-      aria-label={`Copy ${alias}`}
-      className="hover:bg-secondary flex min-h-11 min-w-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      title={copied ? "Copied!" : "Copy link"}
+      aria-label={copied ? `Copied ${alias}` : `Copy ${alias}`}
+      className={`flex min-h-11 min-w-11 items-center justify-center rounded-lg transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        copied
+          ? "bg-success-tint text-success-text"
+          : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+      }`}
       onClick={handleCopy}
     >
       {copied ? (
-        <Check aria-hidden="true" size={17} strokeWidth={1.5} className="text-success-text" />
+        <Check
+          aria-hidden="true"
+          size={16}
+          strokeWidth={2}
+          className="text-success-text animate-in zoom-in-75 duration-150"
+        />
       ) : (
-        <Copy aria-hidden="true" size={17} strokeWidth={1.5} />
+        <Copy aria-hidden="true" size={16} strokeWidth={1.5} />
       )}
     </button>
   );

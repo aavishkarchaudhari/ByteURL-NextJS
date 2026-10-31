@@ -1,19 +1,29 @@
 export function LinkUsageMeter({ used, limit }) {
   const percentage = Math.min(100, Math.round((used / limit) * 100));
+  const isNearLimit = percentage >= 80;
+
   return (
     <div
-      className="w-full max-w-xs"
+      className="w-full max-w-sm rounded-xl border border-border/80 bg-card/60 p-3.5 shadow-2xs backdrop-blur-sm"
       aria-label={`${used} of ${limit} links used`}
     >
-      <div className="text-muted-foreground mb-2 flex justify-between text-sm">
-        <span>Link usage</span>
-        <span>
-          {used} of {limit}
+      <div className="mb-2 flex items-center justify-between text-xs">
+        <div className="flex items-center gap-2">
+          <span className="font-medium text-foreground">Link quota</span>
+          <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+            Free plan
+          </span>
+        </div>
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+          <strong className="text-foreground font-semibold">{used}</strong> / {limit}
+          <span className="ml-1 text-[11px] text-muted-foreground/80">({percentage}%)</span>
         </span>
       </div>
-      <div className="bg-secondary h-2 overflow-hidden rounded-full">
+      <div className="bg-secondary/80 h-2 w-full overflow-hidden rounded-full p-0.5">
         <div
-          className="bg-olive h-full rounded-full"
+          className={`h-full rounded-full transition-all duration-500 ease-out ${
+            isNearLimit ? "bg-amber" : "bg-olive"
+          }`}
           style={{ width: `${percentage}%` }}
         />
       </div>

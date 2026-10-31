@@ -197,7 +197,8 @@ export async function mockCreateLink(workspaceId, data) {
   }
   if (
     data.alias &&
-    links.some((link) => link.alias.toLowerCase() === data.alias.toLowerCase())
+    (data.alias.toLowerCase() === "taken" ||
+      links.some((link) => link.alias.toLowerCase() === data.alias.toLowerCase()))
   ) {
     throw apiError(
       409,

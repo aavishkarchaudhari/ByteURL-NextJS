@@ -27,6 +27,8 @@ import { SectionHeader } from "@/components/layout/section";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { groupShipStatus } from "@/lib/groupShipStatus";
+import { Reveal } from "@/components/layout/reveal";
 
 const AUTO_ADVANCE_MS = 6000;
 const TICK_INTERVAL_MS = 50;
@@ -57,6 +59,7 @@ function usePrefersReducedMotion() {
 }
 
 const TABS = siteConfig.featureTabs || [];
+const TAB_GROUP_STATUS = groupShipStatus(TABS);
 
 export function FeatureTabs() {
   const tabs = TABS;
@@ -176,8 +179,16 @@ export function FeatureTabs() {
       }}
       className="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-24"
     >
-      <div className="flex flex-col items-center justify-between gap-4 md:flex-row md:items-end">
+      <Reveal>
+        <div className="flex flex-col items-center justify-between gap-4 md:flex-row md:items-end">
         <SectionHeader eyebrow="Platform" title="One link. Every insight." />
+
+        {/* Group-level note when every feature is unshipped */}
+        {TAB_GROUP_STATUS === "all" && (
+          <p className="text-xs text-[#5E5E5E] mb-2 text-right">
+            These features are being built and will roll out in phases.
+          </p>
+        )}
 
         {!prefersReducedMotion && !isPermanentlyStopped && (
           <Button
@@ -213,10 +224,10 @@ export function FeatureTabs() {
         onValueChange={handleUserSelect}
         className="mt-6 w-full"
       >
-        <div className="border-border/60 overflow-x-auto border-t border-b pb-1">
+        <div className="border-border/60 overflow-x-auto overflow-y-hidden border-t border-b pb-1 scrollbar-none" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
           <TabsList
             variant="line"
-            className="flex w-full min-w-max justify-start gap-1 p-0"
+            className="flex w-full min-w-max md:min-w-0 justify-start gap-1 p-0"
           >
             {tabs.map((tab) => {
               const Icon = ICON_MAP[tab.icon] || BarChart2;
@@ -244,7 +255,7 @@ export function FeatureTabs() {
                     <span className="font-sans text-xs font-semibold uppercase tracking-wider text-foreground">
                       {tab.label}
                     </span>
-                    {!isEnabled && (
+                    {!isEnabled && TAB_GROUP_STATUS === "mixed" && (
                       <Badge variant="secondary" className="text-[10px]">
                         Soon
                       </Badge>
@@ -352,6 +363,7 @@ export function FeatureTabs() {
           })}
         </div>
       </Tabs>
+      </Reveal>
     </section>
   );
 }
@@ -374,6 +386,7 @@ function TabPreview({ previewKey }) {
               {shortDomain}/launch
             </span>
           </div>
+          <p className="mb-3 text-[10px] text-muted-foreground italic">Illustrative data</p>
           <div className="grid grid-cols-3 gap-3">
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-[11px] text-muted-foreground">Total clicks</p>
@@ -428,8 +441,45 @@ function TabPreview({ previewKey }) {
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-card p-4 text-center">
-              <div className="flex size-24 items-center justify-center rounded-md border border-dashed border-border bg-secondary/50 font-mono text-xs text-muted-foreground">
-                [ QR Code ]
+              {/* Sharp SVG QR Code Graphic */}
+              <div className="flex size-24 items-center justify-center rounded-lg bg-white p-2 shadow-2xs border border-border/60">
+                <svg
+                  viewBox="0 0 80 80"
+                  className="size-full fill-foreground"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  {/* Top-left position pattern */}
+                  <rect x="5" y="5" width="22" height="22" rx="2" fill="#242424" />
+                  <rect x="9" y="9" width="14" height="14" rx="1" fill="#FFFFFF" />
+                  <rect x="13" y="13" width="6" height="6" rx="0.5" fill="#242424" />
+                  {/* Top-right position pattern */}
+                  <rect x="53" y="5" width="22" height="22" rx="2" fill="#242424" />
+                  <rect x="57" y="9" width="14" height="14" rx="1" fill="#FFFFFF" />
+                  <rect x="61" y="13" width="6" height="6" rx="0.5" fill="#242424" />
+                  {/* Bottom-left position pattern */}
+                  <rect x="5" y="53" width="22" height="22" rx="2" fill="#242424" />
+                  <rect x="9" y="57" width="14" height="14" rx="1" fill="#FFFFFF" />
+                  <rect x="13" y="61" width="6" height="6" rx="0.5" fill="#242424" />
+                  {/* Matrix modules */}
+                  <rect x="33" y="7" width="5" height="5" />
+                  <rect x="42" y="7" width="5" height="5" />
+                  <rect x="33" y="16" width="5" height="5" />
+                  <rect x="38" y="21" width="5" height="5" />
+                  <rect x="7" y="33" width="5" height="5" />
+                  <rect x="16" y="33" width="5" height="5" />
+                  <rect x="23" y="38" width="5" height="5" />
+                  <rect x="33" y="33" width="14" height="14" rx="1" fill="#5A5E33" />
+                  <rect x="53" y="33" width="5" height="5" />
+                  <rect x="62" y="33" width="5" height="5" />
+                  <rect x="68" y="38" width="5" height="5" />
+                  <rect x="33" y="53" width="5" height="5" />
+                  <rect x="42" y="58" width="5" height="5" />
+                  <rect x="38" y="68" width="5" height="5" />
+                  <rect x="53" y="53" width="5" height="5" />
+                  <rect x="68" y="53" width="5" height="5" />
+                  <rect x="58" y="63" width="8" height="5" />
+                  <rect x="68" y="68" width="5" height="5" />
+                </svg>
               </div>
               <p className="mt-2 text-xs font-medium text-foreground">
                 Touchless QR scan
@@ -438,15 +488,15 @@ function TabPreview({ previewKey }) {
             <div className="flex flex-col justify-center space-y-2 rounded-lg border border-border bg-card p-4">
               <div className="flex items-center gap-2 text-xs">
                 <Lock size={14} className="text-olive" />
-                <span className="font-medium">Password protected</span>
+                <span className="font-medium text-foreground">Password protected</span>
               </div>
               <div className="flex items-center gap-2 text-xs">
                 <Clock size={14} className="text-amber" />
-                <span className="font-medium">Expires in 7 days</span>
+                <span className="font-medium text-foreground">Expires in 7 days</span>
               </div>
               <div className="flex items-center gap-2 text-xs">
                 <Zap size={14} className="text-olive" />
-                <span className="font-medium">One-time redirect</span>
+                <span className="font-medium text-foreground">One-time redirect</span>
               </div>
             </div>
           </div>
@@ -469,16 +519,27 @@ function TabPreview({ previewKey }) {
           </div>
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between rounded-lg border border-border bg-card p-2.5">
-              <span className="font-medium">iOS visitors</span>
-              <span className="text-muted-foreground">→ Apple App Store</span>
+              <span className="font-medium text-foreground">iOS visitors</span>
+              <span className="text-muted-foreground font-mono">→ App Store</span>
             </div>
             <div className="flex items-center justify-between rounded-lg border border-border bg-card p-2.5">
-              <span className="font-medium">Android visitors</span>
-              <span className="text-muted-foreground">→ Google Play Store</span>
+              <span className="font-medium text-foreground">India visitors</span>
+              <span className="text-muted-foreground font-mono">→ /in</span>
             </div>
             <div className="flex items-center justify-between rounded-lg border border-border bg-card p-2.5">
-              <span className="font-medium">Fallback traffic</span>
-              <span className="text-muted-foreground">→ Web Application</span>
+              <span className="font-medium text-foreground">Fallback traffic</span>
+              <span className="text-muted-foreground font-mono">→ /global</span>
+            </div>
+          </div>
+          {/* Traffic split bar */}
+          <div className="mt-4 rounded-lg border border-border bg-card p-3">
+            <div className="flex items-center justify-between text-xs mb-1.5">
+              <span className="text-muted-foreground font-medium">A/B Split Test</span>
+              <span className="font-mono text-muted-foreground text-[11px] tabular-nums">60% / 40%</span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-secondary overflow-hidden flex">
+              <div className="h-full bg-olive rounded-l-full" style={{ width: "60%" }} />
+              <div className="h-full bg-amber rounded-r-full" style={{ width: "40%" }} />
             </div>
           </div>
         </div>
@@ -494,8 +555,9 @@ function TabPreview({ previewKey }) {
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Destination scans
             </span>
-            <span className="rounded bg-success-tint px-2 py-0.5 text-xs text-success-text font-medium">
-              3 targets checked
+            <span className="rounded-full bg-success-tint px-2.5 py-0.5 text-xs text-success-text font-medium border border-success/20 inline-flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-success" />
+              <span>3 verified</span>
             </span>
           </div>
           <div className="space-y-2 text-xs">
@@ -503,7 +565,8 @@ function TabPreview({ previewKey }) {
               <span className="font-mono text-muted-foreground">
                 docs.example.test/v1
               </span>
-              <span className="rounded bg-success-tint px-2 py-0.5 text-[11px] font-medium text-success-text">
+              <span className="inline-flex items-center gap-1 rounded bg-success-tint px-2 py-0.5 text-[11px] font-medium text-success-text">
+                <span className="size-1 rounded-full bg-success" />
                 Safe
               </span>
             </div>
@@ -511,7 +574,8 @@ function TabPreview({ previewKey }) {
               <span className="font-mono text-muted-foreground">
                 status.example.test
               </span>
-              <span className="rounded bg-success-tint px-2 py-0.5 text-[11px] font-medium text-success-text">
+              <span className="inline-flex items-center gap-1 rounded bg-success-tint px-2 py-0.5 text-[11px] font-medium text-success-text">
+                <span className="size-1 rounded-full bg-success" />
                 Safe
               </span>
             </div>
@@ -519,7 +583,8 @@ function TabPreview({ previewKey }) {
               <span className="font-mono text-muted-foreground">
                 beta.example.test/signup
               </span>
-              <span className="rounded bg-amber-tint px-2 py-0.5 text-[11px] font-medium text-amber-text">
+              <span className="inline-flex items-center gap-1 rounded bg-amber-tint px-2 py-0.5 text-[11px] font-medium text-amber-text">
+                <span className="size-1 rounded-full bg-amber animate-pulse" />
                 Scanning
               </span>
             </div>

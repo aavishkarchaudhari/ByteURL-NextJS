@@ -115,15 +115,15 @@ export function Navbar() {
                   />
                 </button>
                 {dropdownOpen === link.label && (
-                  <div className="border-border bg-background absolute top-full left-0 mt-2 w-48 rounded-[var(--radius-lg)] border p-2 shadow-[var(--shadow-card)]">
+                  <div className="border-border/80 bg-background/95 backdrop-blur-md absolute top-full left-0 mt-2 w-52 rounded-[var(--radius-lg)] border p-1.5 shadow-[var(--shadow-card)] animate-in fade-in-0 zoom-in-95 duration-150 z-50">
                     {link.children.map((child) => (
                       <Link
                         key={child.label}
                         href={child.href}
                         onClick={() => setDropdownOpen(null)}
-                        className="text-foreground hover:bg-secondary block rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors"
+                        className="text-foreground hover:bg-secondary/70 hover:text-olive flex items-center justify-between rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-medium transition-colors"
                       >
-                        {child.label}
+                        <span>{child.label}</span>
                       </Link>
                     ))}
                   </div>

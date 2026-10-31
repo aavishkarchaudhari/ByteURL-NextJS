@@ -1,56 +1,55 @@
 import { siteConfig } from "@/config/site";
-import { ArrowRight, CheckCircle2, ShieldCheck, Zap } from "lucide-react";
+import { CheckCircle2, Server, ShieldCheck } from "lucide-react";
+import { Reveal } from "@/components/layout/reveal";
 
 export function PromiseBlock() {
   const isLinkSafetyShipped = Boolean(siteConfig.features?.linkSafety);
 
   const commitments = [
     {
-      icon: Zap,
-      title: "Backend-first redirects",
+      icon: Server,
+      title: "Redirects stay out of the way",
       description:
-        "Redirects are handled directly by the backend cache. Click logging runs asynchronously in the background so visitors never wait on tracking scripts.",
+        "Short link redirects are served by the backend, separate from the dashboard. Click tracking runs separately so the redirect path stays lean.",
     },
     {
       icon: ShieldCheck,
       title: "Link safety verification",
       description: isLinkSafetyShipped
-        ? "Destinations are verified against malicious domain databases before visitor handoff."
-        : "Automated malicious link screening and destination checks are actively in development.",
+        ? "Destinations are checked against known harmful domain lists before a visitor is handed off."
+        : "Automated destination checks against harmful domain lists are in development.",
       badge: isLinkSafetyShipped ? null : "Soon",
     },
     {
       icon: CheckCircle2,
       title: "Transparent error states",
       description:
-        "Expired links, click limits, and routing rules provide clear, human-readable explanations rather than silent failures or mysterious blank pages.",
+        "Expired links, click limits, and routing rules show clear, human-readable explanations rather than silent failures.",
     },
   ];
 
   return (
     <section
       id="promise"
-      aria-label="ByteURL product promise"
-      className="py-20 sm:py-28 bg-background relative overflow-hidden"
+      aria-label="ByteURL design intent"
+      className="py-20 sm:py-28 bg-background"
     >
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        {/* Large decorative quote mark */}
-        <div
-          aria-hidden="true"
-          className="font-display text-7xl sm:text-8xl text-[var(--olive)] leading-none select-none -mb-4 opacity-80"
-        >
-          &ldquo;
-        </div>
+        <Reveal>
+          {/* Eyebrow */}
+        <span className="inline-block rounded-lg bg-[var(--amber-tint)] px-3 py-1.5 font-sans text-xs font-semibold tracking-[0.07em] uppercase text-[var(--amber-text)] border border-[var(--amber)]/20 mb-4">
+          Design intent
+        </span>
 
-        {/* Quote */}
-        <blockquote className="font-display text-3xl sm:text-4xl lg:text-[52px] font-light leading-[1.2] text-foreground tracking-tight max-w-4xl mx-auto">
-          A short link should never make anyone wait.
-        </blockquote>
+        {/* Heading */}
+        <h2 className="font-display text-3xl sm:text-4xl lg:text-[52px] font-light leading-[1.2] text-foreground tracking-tight max-w-3xl mx-auto">
+          Redirects stay out of the way.
+        </h2>
 
-        {/* Lead body */}
-        <p className="text-base sm:text-lg text-[#5E5E5E] max-w-2xl mx-auto mt-6 leading-relaxed">
-          ByteURL answers redirects from cache first and records clicks in the
-          background, so analytics never slow a visitor down.
+        {/* Body */}
+        <p className="text-base sm:text-lg text-[#5E5E5E] max-w-2xl mx-auto mt-5 leading-relaxed">
+          Short link redirects are handled by the backend, separate from the
+          dashboard, so every click reaches its destination without detours.
         </p>
 
         {/* Commitments row */}
@@ -60,50 +59,30 @@ export function PromiseBlock() {
             return (
               <div
                 key={item.title}
-                className="p-6 rounded-[16px] bg-card/60 border border-[var(--border-soft)] flex flex-col justify-between"
+                className="p-6 rounded-[16px] bg-card/60 border border-[var(--border-soft)] flex flex-col shadow-2xs hover:shadow-card hover:-translate-y-0.5 transition-all duration-200"
               >
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="w-10 h-10 rounded-full bg-[var(--sand)] flex items-center justify-center text-[var(--olive)]">
-                      <Icon className="w-5 h-5" strokeWidth={1.5} />
-                    </div>
-                    {item.badge ? (
-                      <span className="text-xs uppercase font-medium tracking-wider px-2 py-0.5 rounded-full bg-[var(--sand)] text-[#5E5E5E] border border-[var(--border-soft)]">
-                        {item.badge}
-                      </span>
-                    ) : null}
+                <div className="flex items-center justify-between mb-3">
+                  <div className="w-10 h-10 rounded-full bg-[var(--sand)] flex items-center justify-center text-[var(--olive)]">
+                    <Icon className="w-5 h-5" strokeWidth={1.5} />
                   </div>
-                  <h3 className="font-sans font-medium text-base text-foreground mb-2">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-[#5E5E5E] leading-relaxed">
-                    {item.description}
-                  </p>
+                  {item.badge ? (
+                    <span className="text-xs uppercase font-medium tracking-wider px-2 py-0.5 rounded-full bg-[var(--sand)] text-[#5E5E5E] border border-[var(--border-soft)]">
+                      {item.badge}
+                    </span>
+                  ) : null}
                 </div>
+                <h3 className="font-sans font-medium text-base text-foreground mb-2">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-[#5E5E5E] leading-relaxed">
+                  {item.description}
+                </p>
               </div>
             );
           })}
         </div>
-
-        {/* Attribution row */}
-        <div className="mt-14 inline-flex items-center gap-4 text-left">
-          <div
-            aria-hidden="true"
-            className="w-[52px] h-[52px] rounded-full bg-[var(--olive)] text-[#F5EFE6] flex items-center justify-center font-display text-xl font-medium shadow-sm flex-shrink-0"
-          >
-            B
-          </div>
-          <div>
-            <div className="font-sans text-base font-medium text-foreground">
-              The ByteURL promise
-            </div>
-            <div className="text-sm text-[#5E5E5E]">
-              Core reliability and privacy commitments
-            </div>
-          </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
 }
-

@@ -120,9 +120,10 @@ export function ShortenBar({
         onSubmit={handleSubmit}
         noValidate
         className={cn(
-          "relative w-full rounded-2xl sm:rounded-full border p-1.5 transition-colors duration-200",
+          "relative w-full rounded-2xl sm:rounded-full border p-1.5 transition-all duration-200",
           "bg-[var(--glass-fill)] backdrop-blur-md shadow-[var(--shadow-card)]",
           "flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-0",
+          "focus-within:border-[var(--olive)]/60 focus-within:ring-3 focus-within:ring-[var(--olive)]/15",
           error ? "border-[var(--danger)]" : "border-[var(--glass-border)]"
         )}
       >

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
-import { Link2 } from "lucide-react";
+import { Link2, ArrowUpRight, ShieldCheck, Zap } from "lucide-react";
 
 export default function AuthLayout({ children }) {
   const isMock = siteConfig.api.mode === "mock";
+  const shortDomain = siteConfig.domains.shortDomain;
 
   return (
     <div className="bg-background min-h-screen flex flex-col lg:grid lg:grid-cols-2">
@@ -12,17 +13,18 @@ export default function AuthLayout({ children }) {
         <header className="flex items-center justify-between pb-6">
           <Link
             href={siteConfig.routes.home}
-            className="font-logo text-xl font-bold tracking-tight text-foreground hover:opacity-90 transition-opacity"
+            className="font-display text-olive text-2xl font-medium tracking-[-0.08em] hover:opacity-90 transition-opacity"
             aria-label={`${siteConfig.brand.name} home`}
           >
             {siteConfig.brand.name.toLowerCase()}
           </Link>
           {isMock && (
             <span
-              className="border-amber/30 bg-amber-tint text-amber-text inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium"
+              className="border-amber/30 bg-amber-tint text-amber-text inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
               role="status"
             >
-              Mock mode: no real account is created
+              <span className="size-1.5 rounded-full bg-amber" aria-hidden="true" />
+              <span>Mock mode</span>
             </span>
           )}
         </header>
@@ -38,35 +40,60 @@ export default function AuthLayout({ children }) {
 
       {/* Right Column: Decorative panel (desktop only) */}
       <div
-        className="hidden lg:flex flex-col justify-center items-center relative overflow-hidden bg-secondary/30 border-l border-border p-12"
+        className="hidden lg:flex flex-col justify-center items-center relative overflow-hidden bg-gradient-to-br from-secondary/40 via-secondary/20 to-secondary/60 border-l border-border/80 p-12"
         aria-hidden="true"
       >
         <div className="w-full max-w-sm space-y-4">
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="h-10 w-10 rounded-xl bg-olive/10 flex items-center justify-center text-olive">
-                <Link2 size={20} strokeWidth={1.5} />
+          <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-[var(--shadow-card)]">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-xl bg-olive/10 flex items-center justify-center text-olive">
+                  <Link2 size={18} strokeWidth={1.5} />
+                </div>
+                <div>
+                  <span className="font-mono text-xs font-semibold text-foreground">
+                    {shortDomain}/launch
+                  </span>
+                  <p className="text-[11px] text-muted-foreground truncate max-w-[170px]">
+                    https://company.example/q4-release
+                  </p>
+                </div>
               </div>
-              <div>
-                <div className="h-3.5 w-24 rounded bg-foreground/15 mb-1.5" />
-                <div className="h-2.5 w-36 rounded bg-muted-foreground/20" />
-              </div>
+              <span className="inline-flex items-center gap-1 rounded-full border border-success/20 bg-success-tint px-2 py-0.5 text-[10px] font-semibold text-success-text">
+                <span className="size-1.5 rounded-full bg-success" />
+                Active
+              </span>
             </div>
-            <div className="space-y-2 pt-2 border-t border-border/60">
-              <div className="h-3 w-full rounded bg-foreground/10" />
-              <div className="h-3 w-4/5 rounded bg-foreground/10" />
+
+            <div className="grid grid-cols-2 gap-3 pt-3 border-t border-border/60">
+              <div className="rounded-lg bg-secondary/40 p-2.5">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
+                  Total clicks
+                </span>
+                <p className="font-heading text-lg font-bold text-foreground tabular-nums mt-0.5">
+                  1,420
+                </p>
+              </div>
+              <div className="rounded-lg bg-secondary/40 p-2.5">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
+                  Unique visitors
+                </span>
+                <p className="font-heading text-lg font-bold text-foreground tabular-nums mt-0.5">
+                  980
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card/60 p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <div className="h-3 w-28 rounded bg-foreground/15" />
-              <div className="h-5 w-16 rounded-full bg-olive/15" />
+          <div className="rounded-2xl border border-border/80 bg-card/70 p-4 shadow-2xs backdrop-blur-sm flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs text-foreground font-medium">
+              <ShieldCheck size={16} className="text-olive" strokeWidth={1.5} />
+              <span>Link safety verified</span>
             </div>
+            <span className="text-[11px] font-mono text-muted-foreground">0.0ms delay</span>
           </div>
         </div>
       </div>
     </div>
   );
 }
-

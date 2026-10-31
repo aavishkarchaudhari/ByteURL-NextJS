@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Link2, Plus, RotateCcw } from "lucide-react";
 import { siteConfig } from "@/config/site";
+import { can } from "@/config/permissions";
 import { useWorkspace } from "@/lib/workspaces/workspace-context";
 import { useLinks } from "@/hooks/use-links";
 import { LinkUsageMeter } from "./link-usage-meter";
@@ -15,12 +17,21 @@ import { LinkPagination } from "./link-pagination";
 import { SelectionBar } from "./selection-bar";
 import { useBulkSelect } from "@/hooks/use-bulk-select";
 
+const CreateLinkDialog = dynamic(
+  () =>
+    import("./create-link-dialog").then((mod) => mod.CreateLinkDialog),
+  { ssr: false }
+);
+
 export function LinksList() {
   const { currentWorkspace, role } = useWorkspace();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const isLinksFeatureEnabled = Boolean(siteConfig.features?.links);
+  const canCreate = isLinksFeatureEnabled && can(role, "links.create");
   const query = useMemo(() => {
     const rawStatus = searchParams.get("status");
     const status = ["all", "active", "archived"].includes(rawStatus)
@@ -104,14 +115,24 @@ export function LinksList() {
             Links
           </h1>
         </div>
-        <button
-          className="bg-primary text-primary-foreground inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium opacity-60"
-          disabled
-          title="Create link arrives in the next checkpoint"
-        >
-          <Plus aria-hidden="true" size={17} strokeWidth={1.5} />
-          Create link
-        </button>
+        <div className="flex flex-col items-start sm:items-end gap-1.5">
+          <button
+            type="button"
+            className="bg-primary text-primary-foreground inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            disabled={!canCreate}
+            onClick={() => setCreateDialogOpen(true)}
+          >
+            <Plus aria-hidden="true" size={17} strokeWidth={1.5} />
+            Create link
+          </button>
+          {!canCreate && (
+            <span className="text-xs text-muted-foreground">
+              {!isLinksFeatureEnabled
+                ? "Links feature is currently disabled."
+                : "Your role has view-only access."}
+            </span>
+          )}
+        </div>
       </div>
       <div className="mb-6">
         <LinkUsageMeter used={data?.totalCount ?? 0} limit={limit} />

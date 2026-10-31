@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { siteConfig } from "@/config/site";
+import { Reveal } from "@/components/layout/reveal";
 import {
   ChevronLeft,
   ChevronRight,
@@ -145,7 +146,8 @@ export function FeatureCarousel() {
       className="py-16 sm:py-24 bg-background relative overflow-hidden"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header with Title and Controls */}
+        <Reveal>
+          {/* Header with Title and Controls */}
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-10">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--olive)]">
@@ -166,7 +168,7 @@ export function FeatureCarousel() {
               onClick={handlePrev}
               disabled={!canScrollPrev}
               aria-label="Previous slide"
-              className="w-11 h-11 rounded-full bg-[var(--olive)] text-[#F5EFE6] flex items-center justify-center hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--olive)] focus-visible:ring-offset-2"
+              className="w-11 h-11 rounded-full bg-[var(--olive)] text-[#F5EFE6] flex items-center justify-center hover:bg-[var(--olive-deep)] active:scale-95 transition-all shadow-[var(--shadow-btn)] disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--olive)] focus-visible:ring-offset-2 cursor-pointer"
             >
               <ChevronLeft className="w-5 h-5" strokeWidth={1.5} />
             </button>
@@ -175,7 +177,7 @@ export function FeatureCarousel() {
               onClick={handleNext}
               disabled={!canScrollNext}
               aria-label="Next slide"
-              className="w-11 h-11 rounded-full bg-[var(--olive)] text-[#F5EFE6] flex items-center justify-center hover:opacity-90 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--olive)] focus-visible:ring-offset-2"
+              className="w-11 h-11 rounded-full bg-[var(--olive)] text-[#F5EFE6] flex items-center justify-center hover:bg-[var(--olive-deep)] active:scale-95 transition-all shadow-[var(--shadow-btn)] disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--olive)] focus-visible:ring-offset-2 cursor-pointer"
             >
               <ChevronRight className="w-5 h-5" strokeWidth={1.5} />
             </button>
@@ -211,8 +213,8 @@ export function FeatureCarousel() {
                   role="group"
                   aria-roledescription="slide"
                   aria-label={`${index + 1} of ${items.length}`}
-                  inert={!isVisible ? "" : undefined}
-                  className="w-[280px] sm:w-[344px] flex-shrink-0 snap-start flex flex-col rounded-[20px] bg-card border border-[var(--border-soft)] overflow-hidden shadow-sm"
+                  inert={!isVisible ? true : undefined}
+                  className="w-[280px] sm:w-[344px] flex-shrink-0 snap-start flex flex-col rounded-[20px] bg-card border border-[var(--border-soft)] overflow-hidden shadow-2xs hover:shadow-card hover:-translate-y-1 transition-all duration-300"
                 >
                   {/* Image area with warm gradient and glass stat chip */}
                   <div className="h-[200px] sm:h-[220px] bg-gradient-to-br from-[#5A5E33]/15 via-[#E6DED5]/50 to-[#D1762C]/20 relative flex items-center justify-center p-6 border-b border-[var(--border-soft)]">
@@ -253,6 +255,7 @@ export function FeatureCarousel() {
             })}
           </div>
         </div>
+        </Reveal>
       </div>
     </section>
   );

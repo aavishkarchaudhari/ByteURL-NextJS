@@ -6,6 +6,7 @@ import {
   Geist_Mono,
 } from "next/font/google";
 import { Toaster } from "sonner";
+import { siteConfig } from "@/config/site";
 import "./globals.css";
 
 const fontDisplay = Spectral({
@@ -49,8 +50,7 @@ export const metadata = {
     default: "ByteURL - Short links. Sharper insight.",
     template: "%s | ByteURL",
   },
-  description:
-    "ByteURL turns long URLs into fast, trackable links with smart routing and built-in safety checks.",
+  description: siteConfig.brand.description,
 };
 
 export default function RootLayout({ children }) {

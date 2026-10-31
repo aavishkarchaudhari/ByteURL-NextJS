@@ -206,6 +206,29 @@ node -e "import('./src/config/permissions.js').then(({ can }) => console.log(can
 
 The command prints `true false`.
 
+## Landing Page Configuration
+
+Pricing, Trust, and FAQ content are configured in `src/config/site.js`:
+
+### Pricing (`siteConfig.plans`)
+- `status`: Plan pricing status (e.g. `"proposed"`).
+- `list`: Array of subscription tiers (`free`, `pro`, `business`).
+- To change plan limits or pricing, edit `activeLinks`, `trackedClicksPerMonth`, `analyticsHistoryLabel`, `teamMembers`, `price`, or `cadence`.
+- Feature checklists are configured per plan under `features: [{ label, featureFlag }]`.
+
+### Trust Grid (`siteConfig.trustItems`)
+Trust grid items in `src/config/site.js` use one of three statuses:
+- `live`: Shown normally with no badge.
+- `soon`: Shown with a visible "Soon" badge.
+- `hidden`: Excluded from the DOM entirely.
+
+These statuses are flipped directly in `src/config/site.js` under `siteConfig.trustItems` once backend capabilities are confirmed.
+
+### FAQ (`siteConfig.faq`)
+- Contains an array of questions and plain-text answers.
+- Both the visible FAQ accordion and the schema.org `FAQPage` JSON-LD are generated from this array.
+- To update questions or answers, edit the `faq` array in `src/config/site.js`.
+
 ## Project Structure
 
 ```text

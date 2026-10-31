@@ -18,6 +18,7 @@ import {
   Play,
 } from "lucide-react";
 import { siteConfig } from "@/config/site";
+import { groupShipStatus } from "@/lib/groupShipStatus";
 import { cn } from "@/lib/cn";
 
 const iconMap = {
@@ -34,11 +35,9 @@ const iconMap = {
   ShieldCheck,
 };
 
-function ChipItem({ chip }) {
+function ChipItem({ chip, showPerItemBadge }) {
   const Icon = iconMap[chip.icon] || Tag;
-  const isShipped = Boolean(
-    chip.featureFlag && siteConfig.features[chip.featureFlag]
-  );
+  const isShipped = Boolean(chip.featureFlag && siteConfig.features[chip.featureFlag]);
 
   return (
     <div className="flex shrink-0 items-center gap-2.5 rounded-full border border-border/80 bg-card/80 px-4 py-2.5 shadow-xs transition-colors hover:border-border hover:bg-card">
@@ -51,7 +50,7 @@ function ChipItem({ chip }) {
       <span className="text-xs font-medium text-foreground whitespace-nowrap">
         {chip.label}
       </span>
-      {!isShipped && (
+      {showPerItemBadge && !isShipped && (
         <span className="rounded-full border border-border/60 bg-secondary/80 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
           Soon
         </span>
@@ -65,22 +64,32 @@ export function CapabilityMarquee({ className }) {
   const [isPaused, setIsPaused] = useState(false);
   const chips = siteConfig.capabilityChips || [];
 
+  const status = groupShipStatus(chips);
+  // Show per-item "Soon" badge only when the group is mixed.
+  // When all are unshipped show one group note instead.
+  const showPerItemBadge = status === "mixed";
+
   return (
     <section
       aria-label="Platform capabilities"
       className={cn("w-full py-10 overflow-hidden", className)}
     >
-      <div className="mb-6 text-center px-4">
+      <div className="mb-3 text-center px-4">
         <p className="font-sans text-xs font-semibold tracking-[0.07em] uppercase text-[var(--text-secondary)]">
           Everything in one link platform
         </p>
+        {status === "all" && (
+          <p className="mt-2 text-xs text-[#5E5E5E]">
+            These features are being built and will roll out in phases.
+          </p>
+        )}
       </div>
 
       {shouldReduceMotion ? (
         <ul className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-3 px-4">
           {chips.map((chip) => (
             <li key={chip.label}>
-              <ChipItem chip={chip} />
+              <ChipItem chip={chip} showPerItemBadge={showPerItemBadge} />
             </li>
           ))}
         </ul>
@@ -96,13 +105,13 @@ export function CapabilityMarquee({ className }) {
             <ul className="flex shrink-0 items-center gap-4">
               {chips.map((chip) => (
                 <li key={chip.label}>
-                  <ChipItem chip={chip} />
+                  <ChipItem chip={chip} showPerItemBadge={showPerItemBadge} />
                 </li>
               ))}
             </ul>
             <div aria-hidden="true" className="flex shrink-0 items-center gap-4">
               {chips.map((chip, idx) => (
-                <ChipItem key={`dup-${chip.label}-${idx}`} chip={chip} />
+                <ChipItem key={`dup-${chip.label}-${idx}`} chip={chip} showPerItemBadge={showPerItemBadge} />
               ))}
             </div>
           </div>
@@ -139,4 +148,3 @@ export function CapabilityMarquee({ className }) {
     </section>
   );
 }
-

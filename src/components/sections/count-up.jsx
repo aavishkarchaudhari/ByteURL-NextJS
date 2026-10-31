@@ -31,17 +31,18 @@ export function CountUp({
   className,
 }) {
   const prefersReducedMotion = usePrefersReducedMotion();
-  const [value, setValue] = useState(0);
+  // Initialize to end so server HTML and first paint always show the final value.
+  const [value, setValue] = useState(end);
   const [hasStarted, setHasStarted] = useState(false);
+  // Ref so the animation guard does not trigger a render cascade.
+  const hasAnimatedRef = useRef(false);
   const elementRef = useRef(null);
 
   useEffect(() => {
-    if (prefersReducedMotion) return;
+    if (prefersReducedMotion || hasAnimatedRef.current) return;
 
     const element = elementRef.current;
-    if (!element || typeof IntersectionObserver === "undefined") {
-      return;
-    }
+    if (!element || typeof IntersectionObserver === "undefined") return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -59,10 +60,11 @@ export function CountUp({
   }, [hasStarted, prefersReducedMotion]);
 
   useEffect(() => {
-    if (!hasStarted || prefersReducedMotion) {
-      return;
-    }
+    if (!hasStarted || prefersReducedMotion || hasAnimatedRef.current) return;
 
+    hasAnimatedRef.current = true;
+
+    let current = 0;
     let startTimestamp = null;
     let animationFrameId = null;
 
@@ -70,10 +72,8 @@ export function CountUp({
       if (!startTimestamp) startTimestamp = timestamp;
       const elapsed = timestamp - startTimestamp;
       const progress = Math.min(elapsed / duration, 1);
-      // Ease-out cubic
       const eased = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(eased * end);
-
+      current = Math.round(eased * end);
       setValue(current);
 
       if (progress < 1) {
@@ -84,15 +84,11 @@ export function CountUp({
     };
 
     animationFrameId = window.requestAnimationFrame(step);
-
     return () => {
-      if (animationFrameId) {
-        window.cancelAnimationFrame(animationFrameId);
-      }
+      if (animationFrameId) window.cancelAnimationFrame(animationFrameId);
     };
   }, [hasStarted, end, duration, prefersReducedMotion]);
 
-  const displayValue = prefersReducedMotion ? end : value;
   const minChars = String(end).length;
 
   return (
@@ -100,10 +96,9 @@ export function CountUp({
       ref={elementRef}
       className={cn("inline-block tabular-nums", className)}
       style={{ minWidth: `${minChars}ch` }}
-      aria-label={`${end}${suffix}`}
     >
       <span aria-hidden="true">
-        {displayValue}
+        {value}
         {suffix}
       </span>
       <span className="sr-only">

@@ -3,13 +3,16 @@ import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { BackToTop } from "@/components/layout/back-to-top";
-import { Section, SectionHeader } from "@/components/layout/section";
 import { Hero } from "@/components/sections/hero";
 import { CapabilityMarquee } from "@/components/sections/capability-marquee";
 import { FeatureTabs } from "@/components/sections/feature-tabs";
 import { StatsRow } from "@/components/sections/stats-row";
 import { FeatureCarousel } from "@/components/sections/feature-carousel";
 import { PromiseBlock } from "@/components/sections/promise-block";
+import { Pricing } from "@/components/sections/pricing";
+import { TrustGrid } from "@/components/sections/trust-grid";
+import { Faq } from "@/components/sections/faq";
+import { FinalCta } from "@/components/sections/final-cta";
 
 export const metadata = {
   title: `${siteConfig.brand.name} | ${siteConfig.brand.tagline}`,
@@ -27,7 +30,7 @@ export default function HomePage() {
           backgroundSize: "100% 100%",
         }}
       />
-      <div className="relative z-10">
+      <div className="relative z-10 overflow-x-hidden">
         <AnnouncementBar />
         <Navbar />
         <main id="main-content" className="flex-1">
@@ -49,24 +52,17 @@ export default function HomePage() {
           {/* Promise block */}
           <PromiseBlock />
 
-          {/* Placeholder sections with anchors for navbar testing */}
+          {/* Pricing section */}
+          <Pricing />
 
-          <Section id="pricing">
-            <SectionHeader
-              eyebrow="Pricing"
-              title="Simple plans that scale with you."
-            />
-            <div className="border-border bg-secondary/30 rounded-[var(--radius-xl)] border p-16 text-center text-[var(--text-secondary)]">
-              Pricing cards will be built in L4.
-            </div>
-          </Section>
+          {/* Trust grid */}
+          <TrustGrid />
 
-          <Section id="faq">
-            <SectionHeader eyebrow="FAQ" title="Common questions." />
-            <div className="border-border bg-secondary/30 rounded-[var(--radius-xl)] border p-16 text-center text-[var(--text-secondary)]">
-              FAQ accordion will be built in L4.
-            </div>
-          </Section>
+          {/* FAQ section */}
+          <Faq />
+
+          {/* Final call to action */}
+          <FinalCta />
         </main>
         <Footer />
         <BackToTop />

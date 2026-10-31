@@ -164,7 +164,39 @@
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--nav-height) + 16px);
   }
+}
+
+/* Subtle, theme-matched scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--sand-2);
+  border-radius: 9999px;
+  border: 2px solid var(--background);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+* {
+  scrollbar-color: var(--sand-2) var(--background);
+  scrollbar-width: thin;
+}
+
+::selection {
+  background-color: rgba(90, 94, 51, 0.2);
+  color: var(--foreground);
+}
+
+input,
+textarea {
+  caret-color: var(--olive);
 }
 
 /* Reduced motion accessibility rule */
@@ -191,5 +223,43 @@
   to {
     transform: translateX(-100%);
   }
+}
+
+/* Hide scrollbars while preserving scrolling capability */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes check-bounce {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes check-stroke {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-check-bounce {
+  animation: check-bounce 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.animate-check-stroke {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: check-stroke 0.25s ease-out 0.05s forwards;
 }
 

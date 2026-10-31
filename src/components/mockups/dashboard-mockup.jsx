@@ -1,24 +1,42 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
+import { useRef } from "react";
+import { motion, useScroll, useTransform, useReducedMotion } from "motion/react";
 import { siteConfig } from "@/config/site";
 
 export function DashboardMockup() {
+  const containerRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
   const shortDomain = siteConfig.domains.shortDomain;
 
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start 90%", "center 45%"],
+  });
+
+  // Tilted at initial entrance (~14deg), smoothly straightens to 0deg as user scrolls down
+  const rotateX = useTransform(scrollYProgress, [0, 1], [14, 0]);
+  const scale = useTransform(scrollYProgress, [0, 1], [0.96, 1]);
+
   return (
     <div
+      ref={containerRef}
       aria-hidden="true"
-      className="relative mx-auto w-full max-w-5xl overflow-hidden px-2 pt-6 pb-2"
+      className="relative mx-auto w-full max-w-5xl px-2 pt-6 pb-2"
+      style={{ perspective: "1200px" }}
     >
-      <div
-        className="transition-transform duration-500 ease-out [mask-image:linear-gradient(to_bottom,black_65%,transparent_100%)]"
+      {/* Illustrative data caption */}
+      <p className="text-center text-[10px] text-muted-foreground italic mb-2 select-none">
+        Sample data for illustration
+      </p>
+      <motion.div
+        className="[mask-image:linear-gradient(to_bottom,black_65%,transparent_100%)] will-change-transform"
         style={
           shouldReduceMotion
             ? undefined
             : {
-                transform: "perspective(1200px) rotateX(10deg)",
+                rotateX,
+                scale,
                 transformOrigin: "center top",
               }
         }
@@ -54,7 +72,7 @@ export function DashboardMockup() {
                   Total clicks
                 </p>
                 <div className="mt-1 flex items-baseline justify-between">
-                  <span className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                  <span className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground tabular-nums">
                     12,480
                   </span>
                   <span className="text-xs font-semibold text-[var(--success-text)]">
@@ -67,7 +85,7 @@ export function DashboardMockup() {
                   Unique visitors
                 </p>
                 <div className="mt-1 flex items-baseline justify-between">
-                  <span className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                  <span className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground tabular-nums">
                     8,920
                   </span>
                   <span className="text-xs font-semibold text-[var(--success-text)]">
@@ -80,7 +98,7 @@ export function DashboardMockup() {
                   Active links
                 </p>
                 <div className="mt-1 flex items-baseline justify-between">
-                  <span className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                  <span className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-foreground tabular-nums">
                     142
                   </span>
                   <span className="text-xs font-semibold text-[var(--success-text)]">
@@ -239,7 +257,7 @@ export function DashboardMockup() {
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

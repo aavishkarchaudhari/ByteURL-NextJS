@@ -210,6 +210,24 @@ The following shapes are guessed/assumed and MUST be replaced when the backend p
   - `statsRow`: Array of stat definitions with `getValue` and conditional predicate.
   - `featureCarousel`: Array of 6 cards (id, title, description, icon, statChip, featureFlag, preview).
 
+## Chunk 1: Finish Landing Page (Completed October 31, 2026)
+
+- **Status**: Completed (JOB A: verify and fix existing landing sections; JOB B: pricing and trust grid; JOB C: FAQ, final CTA, and landing cleanup).
+- **Config Keys Added to `src/config/site.js`**:
+  - `plans.list[].features`: Array of per-plan features tied to feature flags.
+  - `trustItems`: Array of 5 items with `id`, `icon`, `title`, `text`, and `status` (`"live"`, `"soon"`, `"hidden"`).
+  - `faq`: Array of 6 required FAQ items with plain-text answers.
+  - `finalCta`: Headline, description, and eyebrow for the final call to action band.
+- **Tokens Added**: Zero new tokens needed; existing palette and tokens from `globals.css` fully covered all sections.
+- **Trust Status Defaults and Ownership**:
+  - Defaults: `backend-redirects` is `"live"`; `link-safety`, `workspaces`, and `error-reference` are `"soon"`; `privacy-ip` is `"hidden"`.
+  - The repository owner flips statuses in `src/config/site.js` under `trustItems` once backend capabilities are confirmed. Hidden items are excluded from the DOM.
+- **Decisions Made**:
+  - Group-level status rule: When every item in a group is unshipped, a single text note ("These features are being built and will roll out in phases.") is displayed and per-item badges are omitted; when mixed, per-item "Soon" badges are shown. Inside an active tab panel, one "Coming soon" badge is maintained for unshipped features.
+  - Dark Pro pricing card uses sand text and button to maintain >= 4.9:1 text contrast and 12.6:1 badge/CTA contrast.
+  - Final CTA reuses `ShortenBar` with `enableShortcut={false}` and `idPrefix="final-cta-shorten"`.
+  - JSON-LD script for FAQPage serialized with `\u003c` escaping.
+
 ## Next Task
 
-- **Phase 4**: Landing bottom (L4: Pricing cards from `siteConfig.plans`, Trust grid, FAQ accordion, Final CTA, and Footer integration).
+- Chunk 2: app side.

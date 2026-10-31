@@ -1,8 +1,8 @@
 "use client";
 
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
+import { Minus } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { Check, Minus } from "lucide-react";
 
 function Checkbox({ className, indeterminate, ...props }) {
   return (
@@ -10,20 +10,40 @@ function Checkbox({ className, indeterminate, ...props }) {
       data-slot="checkbox"
       indeterminate={indeterminate}
       className={cn(
-        "peer border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors outline-none group-has-disabled/field:opacity-50 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50",
+        "peer relative flex size-5 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border)] bg-card text-primary-foreground transition-all duration-200 outline-none",
+        "hover:scale-[1.05] hover:border-[var(--olive)] active:scale-[0.95]",
+        "focus-visible:border-[var(--olive)] focus-visible:ring-3 focus-visible:ring-[var(--olive)]/30",
+        "data-checked:border-[var(--olive)] data-checked:bg-[var(--olive)] data-checked:text-[#F5EFE6] data-checked:animate-check-bounce",
+        "data-indeterminate:border-[var(--olive)] data-indeterminate:bg-[var(--olive)] data-indeterminate:text-[#F5EFE6]",
+        "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100",
+        "after:absolute after:-inset-2.5",
         className
       )}
       {...props}
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
+        className="grid place-content-center text-current"
         render={(indicatorProps, state) => (
-          <span {...indicatorProps}>
+          <span {...indicatorProps} className="flex items-center justify-center">
             {state.indeterminate ? (
-              <Minus aria-hidden="true" size={14} strokeWidth={1.5} />
+              <Minus aria-hidden="true" size={14} strokeWidth={2} />
             ) : (
-              <Check aria-hidden="true" size={14} strokeWidth={1.5} />
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                className="size-3.5"
+              >
+                <path
+                  d="M4 12L10 18L20 6"
+                  stroke="currentColor"
+                  strokeWidth={2.75}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="animate-check-stroke"
+                />
+              </svg>
             )}
           </span>
         )}

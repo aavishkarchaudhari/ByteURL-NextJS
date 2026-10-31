@@ -8,11 +8,12 @@ export const siteConfig = {
     name: "ByteURL",
     tagline: "Short links. Sharper insight.",
     description:
-      "ByteURL turns long URLs into fast, trackable links with smart routing and built-in safety checks.",
+      "ByteURL turns long URLs into short, manageable links. Analytics, QR codes and smart routing are on the way.",
+    eyebrow: "Safe · Smart Links",
     year: 2026,
     creator: {
       name: "Aavishkar Chaudhari",
-      url: "https://github.com/aavishkarchaudhari",
+      url: "https://github.com/aavvishkarchaudhari",
       avatar: "/avatar.png",
     },
   },
@@ -61,6 +62,11 @@ export const siteConfig = {
         analyticsHistoryLabel: "30 days",
         teamMembers: 1,
         extras: ["Core features"],
+        features: [
+          { label: "Core link shortening", featureFlag: "links" },
+          { label: "Custom aliases", featureFlag: "customAliases" },
+          { label: "QR codes", featureFlag: "qrCodes" },
+        ],
       },
       {
         id: "pro",
@@ -73,7 +79,13 @@ export const siteConfig = {
         trackedClicksPerMonth: 100_000,
         analyticsHistoryLabel: "12 months",
         teamMembers: 5,
-        extras: ["Smart routing", "AI insights"],
+        extras: ["Smart routing", "Password protection"],
+        features: [
+          { label: "Everything in Free", featureFlag: "links" },
+          { label: "Smart routing", featureFlag: "smartRouting" },
+          { label: "Password protection", featureFlag: "passwordLinks" },
+          { label: "Link expiry", featureFlag: "linkExpiry" },
+        ],
       },
       {
         id: "business",
@@ -87,6 +99,12 @@ export const siteConfig = {
         analyticsHistoryLabel: "36 months",
         teamMembers: 25,
         extras: ["Everything in Pro", "Audit log"],
+        features: [
+          { label: "Everything in Pro", featureFlag: "links" },
+          { label: "Team workspaces", featureFlag: "workspaces" },
+          { label: "Audit log", featureFlag: "auditLog" },
+          { label: "Bulk CSV & UTM", featureFlag: "bulkCsv" },
+        ],
       },
     ],
   },
@@ -94,8 +112,7 @@ export const siteConfig = {
     analytics: false,
     smartRouting: false,
     linkSafety: false,
-    aiInsights: false,
-    customAliases: false,
+    customAliases: mockLinksFeatureOverride,
     qrCodes: false,
     passwordLinks: false,
     linkExpiry: false,
@@ -335,12 +352,48 @@ export const siteConfig = {
     { label: "Analytics", href: null, feature: "analytics" },
     { label: "Billing", href: null, feature: "razorpay" },
     { label: "Safety", href: null, feature: "linkSafety" },
-    { label: "Insights", href: null, feature: "aiInsights" },
   ],
   stats: [
     { value: "3.5T+", label: "Unique short codes (7-char Base62)" },
     { value: "0", label: "Raw IP addresses stored" },
     { value: "4", label: "Smart routing rule types" },
+  ],
+  trustItems: [
+    {
+      id: "backend-redirects",
+      icon: "Server",
+      title: "Backend-first redirects",
+      text: "Redirects are served by the backend, separate from the dashboard.",
+      status: "live",
+    },
+    {
+      id: "link-safety",
+      icon: "ShieldCheck",
+      title: "Link safety scanning",
+      text: "Destinations are checked before going live and re-scanned on a schedule.",
+      status: "soon",
+    },
+    {
+      id: "workspaces",
+      icon: "Users",
+      title: "Role-based workspaces",
+      text: "Workspaces provide access control across Owner, Admin, Member, and Viewer roles.",
+      status: "soon",
+    },
+    {
+      id: "error-reference",
+      icon: "AlertCircle",
+      title: "Reference IDs for support",
+      text: "Clear error messages include a reference ID you can quote to support.",
+      status: "soon",
+    },
+    {
+      id: "privacy-ip",
+      icon: "Lock",
+      title: "Visitor privacy protection",
+      text: "No raw IP addresses are stored.",
+      status: "hidden",
+    },
   ],
   roles: ["Owner", "Admin", "Member", "Viewer"],
   navLinks: [
@@ -354,59 +407,124 @@ export const siteConfig = {
       links: [
         { label: "Features", href: "/#features" },
         { label: "Pricing", href: "/#pricing" },
+        { label: "FAQ", href: "/#faq" },
       ],
     },
     {
       category: "Legal",
       links: [
-        { label: "Privacy", href: "/privacy" },
-        { label: "Terms", href: "/terms" },
+        { label: "Privacy", href: null },
+        { label: "Terms", href: null },
       ],
     },
     {
       category: "Connect",
       links: [
-        { label: "GitHub", href: "https://github.com/aavishkarchaudhari" },
-        { label: "LinkedIn", href: "https://linkedin.com" },
-        { label: "X", href: "https://x.com" },
+        {
+          label: "LinkedIn",
+          href: "https://www.linkedin.com/in/aavishkar-chaudhari",
+        },
+        {
+          label: "GitHub",
+          href: "https://github.com/aavvishkarchaudhari",
+        },
+        {
+          label: "Discord",
+          href: "https://discord.com/users/Aavishkar208",
+        },
       ],
+    },
+  ],
+  socialLinks: [
+    {
+      name: "LinkedIn",
+      href: "https://www.linkedin.com/in/aavishkar-chaudhari",
+      color: "#0274b3",
+    },
+    {
+      name: "GitHub",
+      href: "https://github.com/aavvishkarchaudhari",
+      color: "#24262a",
+    },
+    {
+      name: "Discord",
+      href: "https://discord.com/users/Aavishkar208",
+      color: "#5865F2",
+    },
+  ],
+  faq: [
+    {
+      id: "plan-limits",
+      question: "What are the plan limits?",
+      answer:
+        "ByteURL proposes 50 active links and 5,000 tracked clicks per month on Free, 1,000 links on Pro, and 10,000 links on Business. All limits are proposed and subject to change.",
+    },
+    {
+      id: "link-expiry",
+      question: "Can I set links to expire?",
+      answer:
+        "Link expiry is on the roadmap and will allow scheduling link expiration by date or total clicks.",
+    },
+    {
+      id: "password-links",
+      question: "Can I protect links with a password?",
+      answer:
+        "Password protection is in development. When released, you will be able to restrict link access with a secret passphrase.",
+    },
+    {
+      id: "custom-domains",
+      question: "Can I use my own domain?",
+      answer: "Custom domains are on the roadmap.",
+    },
+    {
+      id: "analytics-history",
+      question: "How long is analytics history retained?",
+      answer:
+        "Analytics history retention is 30 days on Free, 12 months on Pro, and 36 months on Business.",
+    },
+    {
+      id: "link-safety",
+      question: "How does link safety work?",
+      answer:
+        "Link safety verification is in development. Once available, destination links will be scanned for malicious targets before redirection.",
     },
   ],
   faqItems: [
     {
-      question: "What is ByteURL?",
+      question: "What are the plan limits?",
       answer:
-        "A link platform that shortens URLs and adds analytics, smart routing, and safety checks.",
+        "ByteURL proposes 50 active links and 5,000 tracked clicks per month on Free, 1,000 links on Pro, and 10,000 links on Business. All limits are proposed and subject to change.",
     },
     {
-      question: "Is there a free plan?",
+      question: "Can I set links to expire?",
       answer:
-        "Yes. The Free plan includes 50 active links and 5,000 tracked clicks per month.",
+        "Link expiry is on the roadmap and will allow scheduling link expiration by date or total clicks.",
     },
     {
-      question: "Do you store my visitors' IP addresses?",
+      question: "Can I protect links with a password?",
       answer:
-        "No. Visitor identity is a salted hash that rotates daily, and raw IPs are never stored.",
+        "Password protection is in development. When released, you will be able to restrict link access with a secret passphrase.",
     },
     {
       question: "Can I use my own domain?",
-      answer: "Not yet. Custom domains are on the roadmap.",
+      answer: "Custom domains are on the roadmap.",
     },
     {
-      question: "What happens when a link expires or is flagged?",
-      answer: "It stops redirecting immediately, and its owner is notified.",
-    },
-    {
-      question: "How long is my analytics data retained?",
+      question: "How long is analytics history retained?",
       answer:
-        "The Free plan retains 30 days. Pro retains 12 months. Business retains 36 months.",
+        "Analytics history retention is 30 days on Free, 12 months on Pro, and 36 months on Business.",
     },
     {
-      question: "Are AI insights required?",
+      question: "How does link safety work?",
       answer:
-        "No. AI insights are an optional Pro feature. They provide weekly summaries and anomaly alerts, but everything else works without them.",
+        "Link safety verification is in development. Once available, destination links will be scanned for malicious targets before redirection.",
     },
   ],
+  finalCta: {
+    eyebrow: "Get Started",
+    title: "Create your first short link.",
+    description: "Paste a long destination URL and share your link in seconds.",
+  },
   roadmap: {
     shipped: [],
     building: [
@@ -417,7 +535,6 @@ export const siteConfig = {
     planned: [
       "Smart routing",
       "Custom domains (on the roadmap)",
-      "AI insights",
       "Team workspaces",
     ],
   },
