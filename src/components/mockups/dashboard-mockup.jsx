@@ -26,7 +26,7 @@ export function DashboardMockup() {
       style={{ perspective: "1200px" }}
     >
       {/* Illustrative data caption */}
-      <p className="text-center text-[10px] text-muted-foreground italic mb-2 select-none">
+      <p className="text-center text-xs text-muted-foreground italic mb-2 select-none">
         Sample data for illustration
       </p>
       <motion.div
@@ -186,7 +186,7 @@ export function DashboardMockup() {
                     <circle cx="410" cy="40" r="3.5" fill="#5A5E33" />
                     <circle cx="490" cy="25" r="4.5" fill="#5A5E33" />
                   </svg>
-                  <div className="flex justify-between pt-1 text-[11px] text-[var(--text-secondary)]">
+                  <div className="flex justify-between pt-1 text-xs text-[var(--text-secondary)]">
                     <span>Mon</span>
                     <span>Tue</span>
                     <span>Wed</span>
@@ -209,7 +209,7 @@ export function DashboardMockup() {
                       <span className="font-mono text-foreground font-medium truncate max-w-[150px]">
                         {shortDomain}/launch
                       </span>
-                      <span className="rounded-full bg-[var(--success-tint)] px-2 py-0.5 text-[10px] font-semibold text-[var(--success-text)]">
+                      <span className="rounded-full bg-[var(--success-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--success-text)]">
                         Active
                       </span>
                     </div>
@@ -217,7 +217,7 @@ export function DashboardMockup() {
                       <span className="font-mono text-foreground font-medium truncate max-w-[150px]">
                         {shortDomain}/promo
                       </span>
-                      <span className="rounded-full bg-[var(--success-tint)] px-2 py-0.5 text-[10px] font-semibold text-[var(--success-text)]">
+                      <span className="rounded-full bg-[var(--success-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--success-text)]">
                         Active
                       </span>
                     </div>
@@ -225,7 +225,7 @@ export function DashboardMockup() {
                       <span className="font-mono text-foreground font-medium truncate max-w-[150px]">
                         {shortDomain}/docs
                       </span>
-                      <span className="rounded-full bg-[var(--amber-tint)] px-2 py-0.5 text-[10px] font-semibold text-[var(--amber-text)]">
+                      <span className="rounded-full bg-[var(--amber-tint)] px-2 py-0.5 text-xs font-semibold text-[var(--amber-text)]">
                         Scanning
                       </span>
                     </div>

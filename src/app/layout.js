@@ -46,11 +46,27 @@ const fontMono = Geist_Mono({
 });
 
 export const metadata = {
+  metadataBase: new URL(siteConfig.url),
   title: {
-    default: "ByteURL - Short links. Sharper insight.",
-    template: "%s | ByteURL",
+    default: `${siteConfig.brand.name} - ${siteConfig.brand.tagline}`,
+    template: `%s | ${siteConfig.brand.name}`,
   },
   description: siteConfig.brand.description,
+  alternates: {
+    canonical: "./",
+  },
+  openGraph: {
+    type: "website",
+    siteName: siteConfig.brand.name,
+    title: `${siteConfig.brand.name} - ${siteConfig.brand.tagline}`,
+    description: siteConfig.brand.description,
+    url: siteConfig.url,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${siteConfig.brand.name} - ${siteConfig.brand.tagline}`,
+    description: siteConfig.brand.description,
+  },
 };
 
 export default function RootLayout({ children }) {

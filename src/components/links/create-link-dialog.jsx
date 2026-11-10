@@ -204,7 +204,7 @@ export function CreateLinkDialog({
             >
               <p className="font-medium">{serverError.message}</p>
               {serverError.correlationId && (
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Reference: {serverError.correlationId}
                 </p>
               )}
@@ -347,7 +347,7 @@ export function CreateLinkDialog({
                 className="gap-1 opacity-70"
               >
                 <span>Upgrade</span>
-                <Badge variant="secondary" className="text-[9px] px-1 py-0">
+                <Badge variant="secondary" className="text-xs px-1.5 py-0.5">
                   Soon
                 </Badge>
               </Button>

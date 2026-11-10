@@ -143,9 +143,9 @@ export function FeatureCarousel() {
     <section
       id="capabilities"
       aria-label="Features carousel"
-      className="py-16 sm:py-24 bg-background relative overflow-hidden"
+      className="py-16 sm:py-24 bg-transparent relative overflow-hidden"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
         <Reveal>
           {/* Header with Title and Controls */}
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6 mb-10">
@@ -228,11 +228,11 @@ export function FeatureCarousel() {
                         {item.statChip}
                       </span>
                       {isShipped ? (
-                        <span className="text-[11px] font-medium text-[var(--success-text)] bg-[var(--success-tint)] px-2 py-0.5 rounded-full border border-[var(--border-soft)]">
+                        <span className="text-xs font-medium text-[var(--success-text)] bg-[var(--success-tint)] px-2 py-0.5 rounded-full border border-[var(--border-soft)]">
                           Ready
                         </span>
                       ) : (
-                        <span className="text-[11px] font-medium text-[#5E5E5E] bg-[var(--sand)] px-2 py-0.5 rounded-full border border-[var(--border-soft)]">
+                        <span className="text-xs font-medium text-[#5E5E5E] bg-[var(--sand)] px-2 py-0.5 rounded-full border border-[var(--border-soft)]">
                           Soon
                         </span>
                       )}

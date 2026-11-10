@@ -123,7 +123,7 @@ export function ShortenBar({
           "relative w-full rounded-2xl sm:rounded-full border p-1.5 transition-all duration-200",
           "bg-[var(--glass-fill)] backdrop-blur-md shadow-[var(--shadow-card)]",
           "flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-0",
-          "focus-within:border-[var(--olive)]/60 focus-within:ring-3 focus-within:ring-[var(--olive)]/15",
+          "focus-within:border-[var(--olive)] focus-within:ring-2 focus-within:ring-[var(--olive)]/25",
           error ? "border-[var(--danger)]" : "border-[var(--glass-border)]"
         )}
       >
@@ -207,7 +207,7 @@ export function ShortenBar({
           {enableShortcut && (
             <span
               aria-hidden="true"
-              className="hidden md:inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] border border-border/60 bg-secondary/40 rounded px-1.5 py-0.5"
+              className="hidden md:inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] border border-border/60 bg-secondary/40 rounded px-1.5 py-0.5"
             >
               Press <kbd className="font-mono font-medium">/</kbd>
             </span>

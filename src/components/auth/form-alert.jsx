@@ -27,7 +27,7 @@ export function FormAlert({
         <div className="flex-1 space-y-1">
           <p className="font-medium text-xs leading-relaxed">{message}</p>
           {correlationId && (
-            <p className="text-[11px] font-mono text-destructive/80">
+            <p className="text-xs font-mono text-destructive/80">
               Reference: {correlationId}
             </p>
           )}

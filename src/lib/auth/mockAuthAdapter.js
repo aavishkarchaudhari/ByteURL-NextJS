@@ -190,3 +190,75 @@ export async function mockResetPassword({ token }) {
   }
   // Any other token: success.
 }
+
+/**
+ * Simulated profile update.
+ * @param {{ name: string }} data
+ * @returns {Promise<{ user: { id: string; name: string; email: string } }>}
+ */
+export async function mockUpdateProfile({ name }) {
+  await delay(MOCK_DELAY_MS);
+  if (name === "fail-validation") {
+    throw new ApiError({
+      status: 422,
+      title: "Unprocessable Entity",
+      code: "VALIDATION_ERROR",
+      correlationId: "mock-auth-0010",
+      fieldErrors: [{ field: "name", message: "Name format is not accepted." }],
+    });
+  }
+  if (name === "fail-server") {
+    throw new ApiError({
+      status: 500,
+      title: "Internal Server Error",
+      code: "INTERNAL_ERROR",
+      correlationId: "mock-auth-0011",
+    });
+  }
+  if (!mockSession) {
+    mockSession = {
+      user: {
+        id: "mock-user-id",
+        name,
+        email: "mock.user@example.test",
+      },
+    };
+  } else {
+    mockSession = {
+      ...mockSession,
+      user: {
+        ...mockSession.user,
+        name,
+      },
+    };
+  }
+  return mockSession;
+}
+
+/**
+ * Simulated change password.
+ * @param {{ currentPassword: string; newPassword: string }} data
+ * @returns {Promise<void>}
+ */
+export async function mockChangePassword({ currentPassword, newPassword }) {
+  await delay(MOCK_DELAY_MS);
+  if (currentPassword === "wrong-password") {
+    throw new ApiError({
+      status: 401,
+      title: "Unauthorized",
+      code: "AUTH_INVALID_CREDENTIALS",
+      correlationId: "mock-auth-0012",
+      fieldErrors: [
+        { field: "currentPassword", message: "Current password is incorrect." },
+      ],
+    });
+  }
+  if (currentPassword === "fail-server" || newPassword === "fail-server") {
+    throw new ApiError({
+      status: 500,
+      title: "Internal Server Error",
+      code: "INTERNAL_ERROR",
+      correlationId: "mock-auth-0013",
+    });
+  }
+}

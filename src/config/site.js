@@ -2,8 +2,14 @@ import { reservedAliases } from "./reservedAliases.js";
 
 const apiMode = process.env.NEXT_PUBLIC_API_MODE || "mock";
 const mockLinksFeatureOverride = apiMode === "mock";
+const configuredSiteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000");
 
 export const siteConfig = {
+  url: configuredSiteUrl.replace(/\/+$/, ""),
   brand: {
     name: "ByteURL",
     tagline: "Short links. Sharper insight.",
@@ -19,7 +25,7 @@ export const siteConfig = {
   },
   domains: {
     app: "byteurl.dev",
-    shortDomain: process.env.NEXT_PUBLIC_SHORT_DOMAIN || "byte.ly",
+    shortDomain: process.env.NEXT_PUBLIC_SHORT_DOMAIN || "",
   },
   api: {
     baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080",
@@ -120,7 +126,7 @@ export const siteConfig = {
     bulkCsv: false,
     customDomains: false,
     auditLog: false,
-    workspaces: false,
+    workspaces: mockLinksFeatureOverride,
     linkControls: false,
     oneTimeLinks: false,
     tags: false,
@@ -525,6 +531,29 @@ export const siteConfig = {
     title: "Create your first short link.",
     description: "Paste a long destination URL and share your link in seconds.",
   },
+  gettingStartedChecklist: [
+    {
+      id: "create-link",
+      title: "Create your first link",
+      description: "Shorten a destination URL and start tracking visits.",
+      href: "/app/links?create=1",
+      featureFlag: "links",
+    },
+    {
+      id: "invite-teammate",
+      title: "Invite a teammate",
+      description: "Collaborate across Owner, Admin, Member, and Viewer roles.",
+      href: "/app/settings/members",
+      featureFlag: "workspaces",
+    },
+    {
+      id: "workspace-settings",
+      title: "Review workspace settings",
+      description: "Manage your workspace name, slug, and subscription limits.",
+      href: "/app/settings/workspace",
+      featureFlag: "workspaces",
+    },
+  ],
   roadmap: {
     shipped: [],
     building: [

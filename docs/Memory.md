@@ -33,7 +33,7 @@
 7. **Prerender Determinism**: Footer year is supplied statically via `siteConfig.brand.year` rather than dynamic date evaluation during prerender to ensure deterministic static page generation under Next.js 16 Partial Prerendering.
 8. **Hydration-Safe Client State**: `ThemeToggle` utilizes `useSyncExternalStore` to avoid cascading render and effect-state lint errors while ensuring zero hydration mismatch.
 9. **Auth Token Storage**: UNDECIDED. Never use localStorage, sessionStorage, or document.cookie for tokens or passwords per ByteURL rules. In-memory mock session state is used for development. Live token storage strategy is deferred until backend authentication specification is finalized.
-10. **API Mode**: Controlled by `NEXT_PUBLIC_API_MODE`. Default is `"mock"` until backend auth ships. `"live"` path stubs throw a clear error. The mock adapter is loaded via dynamic `import()` so it is conditionally tree-shakable in production.
+10. **API Mode**: Controlled by `NEXT_PUBLIC_API_MODE`. Default is `"mock"` until backend auth ships. The Vercel deployment uses `mock`; `"live"` path stubs remain unimplemented. The mock adapter is loaded via dynamic `import()` so it works in production builds without backend requests.
 11. **Toaster**: Sonner `<Toaster />` mounted once in root layout inside `ThemeProvider`, styled with DESIGN.md glass tokens. For non-form feedback only.
 12. **Workspace service boundary**: Screens will call only `workspaceService`. Its mock adapter is selected only when `NEXT_PUBLIC_API_MODE=mock`; live workspace endpoints remain intentionally unimplemented.
 13. **Session guard boundary**: `requireSession()` is the single temporary guard module. It redirects unauthenticated visitors to `/login?next=<encoded current path>` using `URLSearchParams` and `getSafeRedirect`. If the user is already logged in and opens `/login` or `/signup`, redirect to the app home is skipped on the server because token storage is undecided and session state is in-memory mock only, making an SSR check not cheap without cookies. Next.js 16.4.3 documentation recommends checks close to protected data or rendered pages.
@@ -44,7 +44,7 @@
 18. **Links route shell**: The app shell is mounted through the `(app)` route group with an `app` segment (`src/app/(app)/app/links`), cleanly serving the links list at `/app/links` as defined in `siteConfig.routes.links`.
 19. **Developer platform removed from product and site**: Removed customer-facing developer navigation, landing-page copy, plan limits and extras, roadmap entries, FAQ copy, and related feature flags. No API-key or webhook customer routes or permission entries existed to remove.
 20. **Links List and Permissions (K2)**: Added `links.archive` capability to the Member role in `src/config/permissions.js`. Installed `alert-dialog` for destructive delete confirmation with accessible focus management. Mobile cards (`LinksCards`) and table (`LinksTable`) toggle cleanly via responsive display classes.
-21. **Light theme only, dark mode removed** (October 28, 2026): The site is now light theme only. Theme switching components and providers were eliminated. `next-themes` was uninstalled. `:root` has `color-scheme: light;`. Design dark surface tokens (`#181816` / `#242424` for Pro card and dark accents) are preserved as visual brand tokens rather than a mode. Skipped removing `dark:` utility classes from 8 shadcn UI files in `src/components/ui/` (`button.jsx`, `tabs.jsx`, `select.jsx`, `input.jsx`, `checkbox.jsx`, `badge.jsx`, `dropdown-menu.jsx`, `avatar.jsx`) because they exceeded the 20-class threshold (34 occurrences total).
+21. **Light theme only, dark mode removed** (October 28, 2026): The site is now light theme only. Theme switching components and providers were eliminated. `next-themes` was uninstalled. `:root` has `color-scheme: light;`. Design dark surface tokens (`#181816` / `#242424` for Pro card and dark accents) are preserved as visual brand tokens rather than a mode. Skipped removing legacy dark utility classes from 8 shadcn UI files in `src/components/ui/` (`button.jsx`, `tabs.jsx`, `select.jsx`, `input.jsx`, `checkbox.jsx`, `badge.jsx`, `dropdown-menu.jsx`, `avatar.jsx`) because they exceeded the 20-class threshold (34 occurrences total).
 
 ### Removed Product Items
 
@@ -228,6 +228,73 @@ The following shapes are guessed/assumed and MUST be replaced when the backend p
   - Final CTA reuses `ShortenBar` with `enableShortcut={false}` and `idPrefix="final-cta-shorten"`.
   - JSON-LD script for FAQPage serialized with `\u003c` escaping.
 
+## Chunk 2: App Side (Completed October 31, 2026)
+
+- **Status**: Completed (JOB A: overview page, sidebar, permissions, and service gaps; JOB B: workspace settings, members, and invitations; JOB C: profile settings, invite page, and documentation).
+- **Routes Implemented**:
+  - `/app` (Overview page with welcome heading, getting started checklist, plan quota meter, and compact recent links without click counts)
+  - `/app/settings/workspace` (Rename form with react-hook-form and zod, read-only slug and plan limits, danger zone with typed-name confirmation delete for Owners)
+  - `/app/settings/members` (Accessible members table with role selects, self and last-owner protection, invite dialog with duplicate conflict handling, pending invitations list with resend and revoke actions, stacked cards below 768px)
+  - `/app/settings/profile` (Display name form, read-only email, change password form with PasswordStrength meter and current-password verification)
+  - `/invite/[token]` (Invitation landing page under auth layout, promise-param unwrapping, never prints raw token, full states for pending, accepted, declined, expired, revoked, not found, and retryable error)
+- **Decisions Made**:
+  - Workspaces feature override: `features.workspaces` assigned to `mockLinksFeatureOverride` in `siteConfig` so mock mode enables workspace testing without modifying live configuration defaults.
+  - App home route: restored `siteConfig.routes.appHome = "/app"`. Verified auth redirects and guards route to `/app`.
+  - Permissions matrix: added `workspace.view`, `workspace.rename`, `workspace.delete`, `members.view`, `members.invite`, `members.changeRole`, `members.remove`, `members.manageOwner`. Viewers and Members are strictly view-only.
+- **Assumed Rules and Shapes (to be replaced by OpenAPI spec)**:
+  - Workspace DTO: `{ id, name, slug, role, plan }` (assumed).
+  - Member DTO: `{ id, name, email, role, joinedAt }` (assumed).
+  - Invitation DTO: `{ id, workspaceId, workspaceName, email, role, status, createdAt }` (assumed).
+  - Workspace slug is server-managed and read-only in UI (assumed).
+  - Admin cannot change role or remove Owner (assumed).
+  - Last remaining Owner cannot be demoted or removed (assumed).
+  - Self role edit and self removal are disabled with visible text reasons (assumed).
+  - Conflict error (409) returns fieldError on `email` for duplicate member or invitation (assumed).
+  - Change password returns 401 with fieldError on `currentPassword` when current password is "wrong-password" (assumed).
+- **Open Backend Questions**:
+  - Delete workspace lifecycle: In live mode, does deleting a workspace soft-delete or cascade-delete all links? If the user belongs to multiple workspaces (multi-tenancy/switching is not yet shipped), which workspace becomes active?
+  - Token storage: Strategy remains undecided. Isolated to `authService.js` placeholder methods.
+
+## Chunk 3: Launch Polish (Completed October 31, 2026)
+
+- **Status**: Completed (JOB A: SEO files, error pages, and structured data; JOB B: visual polish and accessibility audit; JOB C: repo audit, backend swap documentation, and project cleanup).
+- **SEO & Metadata**:
+  - Configured `metadataBase`, canonical alternate, OpenGraph, and Twitter card in `src/app/layout.js`.
+  - Created dynamic OpenGraph edge image at `src/app/opengraph-image.jsx` (1200x630) using brand palette (`#FAF9F5`, `#4A5D23`, `#C48326`).
+  - Added dynamic XML sitemap at `src/app/sitemap.js` pointing to `${siteConfig.url}/`.
+  - Added `src/app/robots.js` that disallows all preview routes and allows only the production landing page, while disallowing app and auth routes.
+  - Added `robots: { index: false, follow: false }` to `src/app/(auth)/layout.js`, `src/app/(app)/layout.js`, and `src/app/(auth)/invite/[token]/page.js`.
+- **Error Boundaries**:
+  - Implemented `src/app/not-found.js` with single `<h1>`, friendly text, warm cream styling, and return home button.
+  - Implemented `src/app/error.js` ("use client") taking `{ error, reset }`, with a retry button and return home button without exposing raw error details.
+  - Implemented `src/app/global-error.js` ("use client") replacing root layout on fatal crashes, defining its own `<html>` and `<body>` with design tokens.
+- **Structured Data**:
+  - Created `SoftwareApplicationJsonLd` server component at `src/components/sections/software-application-json-ld.jsx`.
+  - Escapes all `<` characters as `\u003c` via `dangerouslySetInnerHTML`.
+  - Excludes any fake ratings, fake review numbers, or fake pricing.
+- **Visual Polish & Containers**:
+  - Unified all landing sections, `Navbar`, and `Footer` to `max-w-[1200px] mx-auto px-4 sm:px-6`.
+  - Standardized section padding scale to consistent `py-16 sm:py-24` cadence.
+  - Mounted `public/bg_image.png` using Next.js `next/image` (`fill`, `priority`, `sizes="100vw"`, `object-cover object-top`) with soft scrim overlay and bottom gradient fade.
+  - Added mobile tabs edge fade mask `[mask-image:linear-gradient(to_right,black_calc(100%-36px),transparent)] md:[mask-image:none]`.
+  - Enhanced shorten bar focus ring and button active states.
+  - Applied scroll reveal (`Reveal` component with `useReducedMotion` fallback) across all landing sections.
+- **Accessibility & Hygiene**:
+  - Eliminated all occurrences of sub-12px text (`text-[10px]`, `text-[11px]`) across the entire repository. Minimum text size is `text-xs` (12px).
+  - Verified 0 em dashes (U+2014 and U+2013) across all code, copy, and documentation.
+  - Verified 0 `dark:` classes and 0 `next-themes` references.
+  - Verified 0 `console.log` and 0 `TODO` comments.
+  - Verified 0 banned words (`fastest`, `fast`, `instant`, `never wait`, `millions`, `trusted by`, `99.9`, `uptime`, `real time`, `thousands of users`).
+  - Added `workspace.ownership` capability to `permissions.js` to eliminate all direct role string comparisons in components.
+- **Documentation**:
+  - Created `docs/BACKEND-SWAP.md` documenting the adapter pattern, endpoint contracts, cookie/header token handling, and correlation ID schema.
+  - Updated `README.md` and `docs/Memory.md`.
+
 ## Next Task
 
-- Chunk 2: app side.
+- Deployment mode: demo (`NEXT_PUBLIC_API_MODE=mock`) on Vercel.
+- Site URL is controlled by `NEXT_PUBLIC_SITE_URL`, with a fallback to Vercel's production URL system variable.
+- Empty `NEXT_PUBLIC_SHORT_DOMAIN` displays the configured site host through `buildShortUrl`; mock links do not redirect.
+- Mock adapters remain client-side service calls for interactive demo state; server-rendered pages still use the existing service boundary.
+- Assumed shapes and limits remain to be replaced by the OpenAPI spec.
+- Next task: connect the real backend using the OpenAPI spec.

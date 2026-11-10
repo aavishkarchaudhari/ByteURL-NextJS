@@ -80,7 +80,7 @@ export function LinksCards({
             <StatusBadge status={link.status} />
             <div className="flex items-center gap-3">
               {link.tags && link.tags.length > 0 && (
-                <span className="text-[10px] text-muted-foreground bg-secondary/80 px-1.5 py-0.5 rounded">
+                <span className="text-xs text-muted-foreground bg-secondary/80 px-1.5 py-0.5 rounded">
                   #{link.tags[0]}
                 </span>
               )}

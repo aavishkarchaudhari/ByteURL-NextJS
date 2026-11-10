@@ -32,9 +32,9 @@ export function PromiseBlock() {
     <section
       id="promise"
       aria-label="ByteURL design intent"
-      className="py-20 sm:py-28 bg-background"
+      className="py-16 sm:py-24 bg-transparent"
     >
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 text-center">
         <Reveal>
           {/* Eyebrow */}
         <span className="inline-block rounded-lg bg-[var(--amber-tint)] px-3 py-1.5 font-sans text-xs font-semibold tracking-[0.07em] uppercase text-[var(--amber-text)] border border-[var(--amber)]/20 mb-4">

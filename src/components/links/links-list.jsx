@@ -29,7 +29,9 @@ export function LinksList() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [createDialogOpen, setCreateDialogOpen] = useState(
+    () => searchParams.get("create") === "1"
+  );
   const isLinksFeatureEnabled = Boolean(siteConfig.features?.links);
   const canCreate = isLinksFeatureEnabled && can(role, "links.create");
   const query = useMemo(() => {
@@ -236,6 +238,14 @@ export function LinksList() {
           ) : null}
         </div>
       )}
+      <CreateLinkDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+        workspaceId={currentWorkspace?.id}
+        currentUsed={data?.totalCount ?? 0}
+        initialDestination={searchParams.get("url") ?? ""}
+        onSuccess={refetch}
+      />
     </section>
   );
 }

@@ -11,7 +11,7 @@ export function Hero() {
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <Section id="hero" className="pt-28 md:pt-36 lg:pt-40 pb-12 overflow-hidden">
+    <Section id="hero" className="pt-28 md:pt-36 lg:pt-40 pb-16 overflow-hidden">
       <div className="mx-auto max-w-4xl text-center">
         {/* Eyebrow badge */}
         <div className="mb-6 flex justify-center">

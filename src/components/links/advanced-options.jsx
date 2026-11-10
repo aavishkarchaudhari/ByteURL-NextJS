@@ -71,13 +71,13 @@ export function AdvancedOptions({ id = "advanced-options-panel" }) {
                 <p className="text-xs font-medium text-foreground">
                   {opt.label}
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {opt.description}
                 </p>
               </div>
               <Badge
                 variant="secondary"
-                className="text-[10px] font-semibold tracking-wider uppercase"
+                className="text-xs font-semibold tracking-wider uppercase"
               >
                 Soon
               </Badge>

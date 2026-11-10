@@ -16,6 +16,8 @@ async function call(method, ...args) {
 }
 
 export const workspaceService = {
+  getCurrentWorkspace: (workspaceId) =>
+    call("mockGetCurrentWorkspace", workspaceId),
   listWorkspaces: () => call("mockListWorkspaces"),
   createWorkspace: (data) => call("mockCreateWorkspace", data),
   updateWorkspace: (workspaceId, data) =>

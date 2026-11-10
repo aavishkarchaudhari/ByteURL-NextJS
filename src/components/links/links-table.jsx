@@ -28,7 +28,7 @@ export function LinksTable({
     <div className="border-border bg-card overflow-x-auto rounded-xl border shadow-2xs">
       <table className="w-full min-w-[720px] text-left text-sm">
         <caption className="sr-only">Links in the current workspace</caption>
-        <thead className="border-border bg-secondary/50 text-muted-foreground border-b text-[11px] font-semibold tracking-wider uppercase">
+        <thead className="border-border bg-secondary/50 text-muted-foreground border-b text-xs font-semibold tracking-wider uppercase">
           <tr>
             <th className="w-12 px-4 py-3.5">
               <Checkbox
@@ -87,7 +87,7 @@ export function LinksTable({
                       <TooltipTrigger
                         type="button"
                         aria-label="Available with analytics"
-                        className="cursor-default select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1.5 py-0.5 bg-secondary/50 text-[11px]"
+                        className="cursor-default select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1.5 py-0.5 bg-secondary/50 text-xs"
                       >
                         -
                       </TooltipTrigger>
@@ -106,7 +106,7 @@ export function LinksTable({
                     {link.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="rounded bg-secondary/80 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground"
+                        className="rounded bg-secondary/80 px-1.5 py-0.5 text-xs font-medium text-muted-foreground"
                       >
                         #{tag}
                       </span>

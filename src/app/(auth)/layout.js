@@ -1,11 +1,17 @@
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import { DemoBanner } from "@/components/layout/demo-banner";
+import { buildShortUrl } from "@/lib/links/shortUrl";
 import { Link2, ArrowUpRight, ShieldCheck, Zap } from "lucide-react";
 
-export default function AuthLayout({ children }) {
-  const isMock = siteConfig.api.mode === "mock";
-  const shortDomain = siteConfig.domains.shortDomain;
+export const metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
+export default function AuthLayout({ children }) {
   return (
     <div className="bg-background min-h-screen flex flex-col lg:grid lg:grid-cols-2">
       {/* Left Column: Form and content */}
@@ -18,16 +24,8 @@ export default function AuthLayout({ children }) {
           >
             {siteConfig.brand.name.toLowerCase()}
           </Link>
-          {isMock && (
-            <span
-              className="border-amber/30 bg-amber-tint text-amber-text inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium"
-              role="status"
-            >
-              <span className="size-1.5 rounded-full bg-amber" aria-hidden="true" />
-              <span>Mock mode</span>
-            </span>
-          )}
         </header>
+        <DemoBanner />
 
         <main
           id="main-content"
@@ -52,14 +50,14 @@ export default function AuthLayout({ children }) {
                 </div>
                 <div>
                   <span className="font-mono text-xs font-semibold text-foreground">
-                    {shortDomain}/launch
+                    {buildShortUrl("launch")}
                   </span>
-                  <p className="text-[11px] text-muted-foreground truncate max-w-[170px]">
+                  <p className="text-xs text-muted-foreground truncate max-w-[170px]">
                     https://company.example/q4-release
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full border border-success/20 bg-success-tint px-2 py-0.5 text-[10px] font-semibold text-success-text">
+              <span className="inline-flex items-center gap-1 rounded-full border border-success/20 bg-success-tint px-2 py-0.5 text-xs font-semibold text-success-text">
                 <span className="size-1.5 rounded-full bg-success" />
                 Active
               </span>
@@ -67,7 +65,7 @@ export default function AuthLayout({ children }) {
 
             <div className="grid grid-cols-2 gap-3 pt-3 border-t border-border/60">
               <div className="rounded-lg bg-secondary/40 p-2.5">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
+                <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
                   Total clicks
                 </span>
                 <p className="font-heading text-lg font-bold text-foreground tabular-nums mt-0.5">
@@ -75,7 +73,7 @@ export default function AuthLayout({ children }) {
                 </p>
               </div>
               <div className="rounded-lg bg-secondary/40 p-2.5">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
+                <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
                   Unique visitors
                 </span>
                 <p className="font-heading text-lg font-bold text-foreground tabular-nums mt-0.5">
@@ -90,7 +88,7 @@ export default function AuthLayout({ children }) {
               <ShieldCheck size={16} className="text-olive" strokeWidth={1.5} />
               <span>Link safety verified</span>
             </div>
-            <span className="text-[11px] font-mono text-muted-foreground">0.0ms delay</span>
+            <span className="text-xs font-mono text-muted-foreground">0.0ms delay</span>
           </div>
         </div>
       </div>

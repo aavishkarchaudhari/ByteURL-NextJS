@@ -10,13 +10,13 @@ export function LinkUsageMeter({ used, limit }) {
       <div className="mb-2 flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
           <span className="font-medium text-foreground">Link quota</span>
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
             Free plan
           </span>
         </div>
         <span className="font-mono text-xs tabular-nums text-muted-foreground">
           <strong className="text-foreground font-semibold">{used}</strong> / {limit}
-          <span className="ml-1 text-[11px] text-muted-foreground/80">({percentage}%)</span>
+          <span className="ml-1 text-xs text-muted-foreground/80">({percentage}%)</span>
         </span>
       </div>
       <div className="bg-secondary/80 h-2 w-full overflow-hidden rounded-full p-0.5">

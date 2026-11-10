@@ -12,9 +12,9 @@ export function StatsRow() {
   return (
     <section
       aria-label="Product facts"
-      className="border-y border-[var(--border-soft)] bg-background/50 py-12 sm:py-16"
+      className="border-y border-[var(--border-soft)] bg-transparent py-12 sm:py-16"
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
         <Reveal>
           <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-soft)]">
             {stats.map((stat) => (
@@ -34,7 +34,7 @@ export function StatsRow() {
                     </span>
                   ) : null}
                 </div>
-                <span className="mt-2 text-sm text-[#5E5E5E] font-medium leading-snug">
+                <span className="mt-2 text-sm text-[var(--text-secondary)] font-medium leading-snug">
                   {stat.label}
                 </span>
               </div>

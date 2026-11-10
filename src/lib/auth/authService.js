@@ -155,6 +155,44 @@ export function logout() {
 }
 
 /**
+ * Update the user display name in the session.
+ *
+ * @param {{ name: string }} data
+ * @returns {Promise<{ user: { id: string; name: string; email: string } }>}
+ * @throws {ApiError | NetworkError}
+ */
+export async function updateProfile({ name }) {
+  if (IS_MOCK) {
+    const adapter = await getMockAdapter();
+    return adapter.mockUpdateProfile({ name });
+  }
+
+  // Live path - NOT IMPLEMENTED.
+  throw new Error(
+    "Live auth is not implemented yet. Set NEXT_PUBLIC_API_MODE=mock."
+  );
+}
+
+/**
+ * Change the user password.
+ *
+ * @param {{ currentPassword: string; newPassword: string }} data
+ * @returns {Promise<void>}
+ * @throws {ApiError | NetworkError}
+ */
+export async function changePassword({ currentPassword, newPassword }) {
+  if (IS_MOCK) {
+    const adapter = await getMockAdapter();
+    return adapter.mockChangePassword({ currentPassword, newPassword });
+  }
+
+  // Live path - NOT IMPLEMENTED.
+  throw new Error(
+    "Live auth is not implemented yet. Set NEXT_PUBLIC_API_MODE=mock."
+  );
+}
+
+/**
  * Get the session DTO used by protected routes and shell UI.
  * Session storage is still undecided, so live mode returns null until the
  * future storage adapter is implemented.

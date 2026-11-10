@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { siteConfig } from "@/config/site";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { Navbar } from "@/components/layout/navbar";
@@ -13,6 +14,7 @@ import { Pricing } from "@/components/sections/pricing";
 import { TrustGrid } from "@/components/sections/trust-grid";
 import { Faq } from "@/components/sections/faq";
 import { FinalCta } from "@/components/sections/final-cta";
+import { SoftwareApplicationJsonLd } from "@/components/sections/software-application-json-ld";
 
 export const metadata = {
   title: `${siteConfig.brand.name} | ${siteConfig.brand.tagline}`,
@@ -22,18 +24,25 @@ export const metadata = {
 export default function HomePage() {
   return (
     <div className="relative min-h-screen">
+      {/* Background image */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-center bg-no-repeat"
-        style={{
-          backgroundImage: "url('/bg_image.png')",
-          backgroundSize: "100% 100%",
-        }}
-      />
-      <div className="relative z-10 overflow-x-hidden">
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      >
+        <Image
+          src="/bg_image.png"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-top"
+        />
+      </div>
+      <div className="relative z-10 overflow-x-clip">
         <AnnouncementBar />
         <Navbar />
         <main id="main-content" className="flex-1">
+          <SoftwareApplicationJsonLd />
           {/* Hero section */}
           <Hero />
 

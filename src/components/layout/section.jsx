@@ -5,7 +5,7 @@ export function Section({ id, className, children, ...props }) {
     <section
       id={id}
       className={cn(
-        "px-5 py-10 md:px-10 md:py-[60px] lg:px-[60px] lg:py-20",
+        "px-4 sm:px-6 py-16 sm:py-24",
         className
       )}
       {...props}

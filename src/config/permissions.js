@@ -1,7 +1,10 @@
 const roleCapabilities = {
   Owner: [
+    "workspace.ownership",
+    "workspace.view",
     "workspace.rename",
     "workspace.delete",
+    "members.view",
     "members.invite",
     "members.changeRole",
     "members.remove",
@@ -13,7 +16,9 @@ const roleCapabilities = {
     "links.view",
   ],
   Admin: [
+    "workspace.view",
     "workspace.rename",
+    "members.view",
     "members.invite",
     "members.changeRole",
     "members.remove",
@@ -23,8 +28,15 @@ const roleCapabilities = {
     "links.delete",
     "links.view",
   ],
-  Member: ["links.create", "links.edit", "links.archive", "links.view"],
-  Viewer: ["links.view"],
+  Member: [
+    "workspace.view",
+    "members.view",
+    "links.create",
+    "links.edit",
+    "links.archive",
+    "links.view",
+  ],
+  Viewer: ["workspace.view", "members.view", "links.view"],
 };
 
 export function can(role, capability) {

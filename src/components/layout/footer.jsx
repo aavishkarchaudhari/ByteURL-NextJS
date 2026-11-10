@@ -27,7 +27,7 @@ export function Footer() {
   return (
     <footer
       aria-label="Site footer"
-      className="bg-transparent border-t border-border/80 px-5 pt-16 pb-10 md:px-10 lg:px-[60px]"
+      className="bg-transparent border-t border-border/80 px-4 sm:px-6 pt-16 pb-12"
     >
       <div className="mx-auto max-w-[1200px]">
         {/* Link columns */}
@@ -61,7 +61,7 @@ export function Footer() {
                           <span
                             role="tooltip"
                             aria-hidden="true"
-                            className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 rounded px-2 py-0.5 text-[11px] font-medium text-white shadow-xs whitespace-nowrap opacity-0 transition-all duration-200 ease-out group-hover:-top-9 group-hover:opacity-100 z-20"
+                            className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 rounded px-2 py-0.5 text-xs font-medium text-white shadow-xs whitespace-nowrap opacity-0 transition-all duration-200 ease-out group-hover:-top-9 group-hover:opacity-100 z-20"
                             style={{ backgroundColor: item.color }}
                           >
                             {item.name}
@@ -81,7 +81,7 @@ export function Footer() {
                           <span className="font-sans text-xs font-medium text-[var(--text-secondary)]">
                             {link.label}
                           </span>
-                          <span className="rounded-full border border-border/60 bg-secondary/80 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+                          <span className="rounded-full border border-border/60 bg-secondary/80 px-1.5 py-0.5 text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
                             Soon
                           </span>
                         </li>

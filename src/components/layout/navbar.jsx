@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { Menu, X, ChevronDown, ArrowRight } from "lucide-react";
 import { siteConfig } from "@/config/site";
-import { ScrollProgress } from "./scroll-progress";
 import { cn } from "@/lib/cn";
 
 export function Navbar() {
@@ -67,16 +66,17 @@ export function Navbar() {
   }, [mobileOpen, closeMobile]);
 
   return (
-    <header className="sticky top-0 z-40">
+    <header className="sticky top-0 z-40 w-full">
       <nav
         aria-label="Main navigation"
         className={cn(
-          "flex h-[var(--nav-height)] items-center justify-between px-5 transition-all duration-300 lg:px-[60px]",
+          "h-[var(--nav-height)] transition-all duration-300",
           scrolled
             ? "bg-[var(--glass-fill)] shadow-sm backdrop-blur-md"
             : "bg-transparent"
         )}
       >
+        <div className="mx-auto flex h-full w-full max-w-[1200px] items-center justify-between px-4 sm:px-6">
         {/* Logo */}
         <Link
           href="/"
@@ -144,13 +144,13 @@ export function Navbar() {
         {/* Desktop right actions */}
         <div className="hidden items-center gap-3 lg:flex">
           <Link
-            href="/login"
+            href={siteConfig.routes.login}
             className="bg-secondary text-secondary-foreground rounded-[var(--radius-md)] px-4 py-2.5 font-sans text-base font-medium transition-colors hover:bg-[var(--sand-2)]"
           >
             Log in
           </Link>
           <Link
-            href="/signup"
+            href={siteConfig.routes.signup}
             className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-4 py-2.5 font-sans text-base font-medium shadow-[var(--shadow-btn)] transition-transform hover:-translate-y-px"
           >
             Get started free
@@ -167,9 +167,8 @@ export function Navbar() {
         >
           <Menu className="text-foreground size-5" strokeWidth={1.5} />
         </button>
+        </div>
       </nav>
-
-      <ScrollProgress />
 
       {/* Mobile sheet overlay */}
       {mobileOpen && (
@@ -241,14 +240,14 @@ export function Navbar() {
 
         <div className="mt-8 flex flex-col gap-3">
           <Link
-            href="/login"
+            href={siteConfig.routes.login}
             onClick={closeMobile}
             className="bg-secondary text-secondary-foreground rounded-[var(--radius-md)] px-4 py-3 text-center font-sans text-base font-medium"
           >
             Log in
           </Link>
           <Link
-            href="/signup"
+            href={siteConfig.routes.signup}
             onClick={closeMobile}
             className="bg-primary text-primary-foreground inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-4 py-3 font-sans text-base font-medium shadow-[var(--shadow-btn)]"
           >

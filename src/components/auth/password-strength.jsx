@@ -35,7 +35,7 @@ export function PasswordStrength({ password = "", className }) {
               />
             )}
             <span>{rule.label}</span>
-            <span className="font-medium text-[11px]">
+            <span className="font-medium text-xs">
               ({rule.met ? "Met" : "Not met"})
             </span>
           </li>

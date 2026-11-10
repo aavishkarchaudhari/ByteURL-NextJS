@@ -51,7 +51,7 @@ function ChipItem({ chip, showPerItemBadge }) {
         {chip.label}
       </span>
       {showPerItemBadge && !isShipped && (
-        <span className="rounded-full border border-border/60 bg-secondary/80 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
+        <span className="rounded-full border border-border/60 bg-secondary/80 px-2 py-0.5 text-xs font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
           Soon
         </span>
       )}

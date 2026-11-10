@@ -37,8 +37,8 @@ export function HeroUrlCard({ url }) {
             <p className="text-xs font-semibold text-foreground">
               Your link will be ready after signup
             </p>
-            <span className="inline-flex items-center gap-1 rounded bg-[var(--amber-tint)] px-1.5 py-0.2 text-[10px] font-semibold text-[var(--amber-text)]">
-              <Sparkles size={10} strokeWidth={2} />
+            <span className="inline-flex items-center gap-1 rounded bg-[var(--amber-tint)] px-1.5 py-0.5 text-xs font-semibold text-[var(--amber-text)]">
+              <Sparkles size={11} strokeWidth={2} />
               Pending
             </span>
           </div>

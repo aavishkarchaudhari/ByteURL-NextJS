@@ -27,7 +27,7 @@ export function AliasRules({ value = "", id = "alias-rules-hint" }) {
                     className="text-success-text shrink-0"
                   />
                   <span className="text-foreground">{rule.text}</span>
-                  <span className="text-[11px] text-success-text font-medium">
+                  <span className="text-xs text-success-text font-medium">
                     (Met)
                   </span>
                 </>
@@ -42,7 +42,7 @@ export function AliasRules({ value = "", id = "alias-rules-hint" }) {
                   <span className="text-danger-text font-medium">
                     {rule.text}
                   </span>
-                  <span className="text-[11px] font-semibold text-danger-text">
+                  <span className="text-xs font-semibold text-danger-text">
                     (Not met)
                   </span>
                 </>

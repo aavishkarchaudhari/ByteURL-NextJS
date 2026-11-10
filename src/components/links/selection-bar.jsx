@@ -151,7 +151,7 @@ export function SelectionBar({
             )}
             <span>Archive selected</span>
             {!canArchive && (
-              <span className="text-muted-foreground text-[10px]">
+              <span className="text-muted-foreground text-xs">
                 (No permission)
               </span>
             )}
@@ -181,7 +181,7 @@ export function SelectionBar({
             )}
             <span>Delete selected</span>
             {!canDelete && (
-              <span className="text-muted-foreground text-[10px]">
+              <span className="text-muted-foreground text-xs">
                 (No permission)
               </span>
             )}

@@ -8,6 +8,7 @@ let workspaces = [
     name: "Sample workspace",
     slug: "sample-workspace",
     role: "Owner",
+    plan: "free",
   },
 ];
 
@@ -19,9 +20,40 @@ let members = [
     role: "Owner",
     joinedAt: "2026-10-01T00:00:00.000Z",
   },
+  {
+    id: "mock-member-2",
+    name: "Alex Rivera",
+    email: "alex@example.test",
+    role: "Admin",
+    joinedAt: "2026-10-15T00:00:00.000Z",
+  },
+  {
+    id: "mock-member-3",
+    name: "Taylor Chen",
+    email: "taylor@example.test",
+    role: "Member",
+    joinedAt: "2026-10-22T00:00:00.000Z",
+  },
+  {
+    id: "mock-member-4",
+    name: "Jordan Lee",
+    email: "jordan@example.test",
+    role: "Viewer",
+    joinedAt: "2026-10-25T00:00:00.000Z",
+  },
 ];
 
-let invitations = [];
+let invitations = [
+  {
+    id: "mock-invitation-1",
+    workspaceId: "mock-workspace-1",
+    workspaceName: "Sample workspace",
+    email: "pending.teammate@example.test",
+    role: "Member",
+    status: "pending",
+    createdAt: "2026-10-28T12:00:00.000Z",
+  },
+];
 
 const delay = () =>
   new Promise((resolve) => setTimeout(resolve, MOCK_DELAY_MS));
@@ -60,6 +92,14 @@ function requireWorkspace(workspaceId) {
     });
   }
   return workspace;
+}
+
+export async function mockGetCurrentWorkspace(workspaceId) {
+  await delay();
+  if (workspaceId) {
+    return requireWorkspace(workspaceId);
+  }
+  return workspaces[0] || null;
 }
 
 export async function mockListWorkspaces() {
@@ -143,12 +183,26 @@ export async function mockInviteMember(workspaceId, data) {
   await delay();
   throwMockFailure(data);
   requireWorkspace(workspaceId);
-  if (invitations.some((invitation) => invitation.email === data.email)) {
+  const emailLower = (data.email || "").toLowerCase();
+  if (
+    invitations.some(
+      (invitation) => invitation.email.toLowerCase() === emailLower
+    ) ||
+    members.some(
+      (member) => member.email.toLowerCase() === emailLower
+    )
+  ) {
     throw new ApiError({
       status: 409,
       title: "Invitation already exists",
       code: "CONFLICT",
       correlationId: "mock-workspace-0009",
+      fieldErrors: [
+        {
+          field: "email",
+          message: "This email is already a workspace member or has a pending invitation.",
+        },
+      ],
     });
   }
   const invitation = {
@@ -158,6 +212,7 @@ export async function mockInviteMember(workspaceId, data) {
     email: data.email,
     role: data.role,
     status: "pending",
+    createdAt: new Date().toISOString(),
   };
   invitations = [...invitations, invitation];
   return invitation;
@@ -173,8 +228,18 @@ export async function mockListInvitations(workspaceId) {
 
 export async function mockResendInvitation(workspaceId, invitationId) {
   await delay();
+  throwMockFailure(invitationId);
   requireWorkspace(workspaceId);
-  return invitations.find((invitation) => invitation.id === invitationId);
+  const found = invitations.find((invitation) => invitation.id === invitationId);
+  if (!found) {
+    throw new ApiError({
+      status: 404,
+      title: "Invitation not found",
+      code: "NOT_FOUND",
+      correlationId: "mock-workspace-0010",
+    });
+  }
+  return found;
 }
 
 export async function mockRevokeInvitation(workspaceId, invitationId) {
@@ -188,6 +253,38 @@ export async function mockRevokeInvitation(workspaceId, invitationId) {
 export async function mockGetInvitation(token) {
   await delay();
   throwMockFailure(token);
+  if (token === "invite-missing") {
+    throw new ApiError({
+      status: 404,
+      title: "Invitation not found",
+      code: "NOT_FOUND",
+      correlationId: "mock-invite-0404",
+    });
+  }
+  if (token === "invite-expired") {
+    return {
+      id: token,
+      workspaceName: "Sample workspace",
+      role: "Member",
+      status: "expired",
+    };
+  }
+  if (token === "invite-revoked") {
+    return {
+      id: token,
+      workspaceName: "Sample workspace",
+      role: "Member",
+      status: "revoked",
+    };
+  }
+  if (token === "invite-accepted") {
+    return {
+      id: token,
+      workspaceName: "Sample workspace",
+      role: "Member",
+      status: "accepted",
+    };
+  }
   return (
     invitations.find((invitation) => invitation.id === token) ?? {
       id: token,
@@ -201,7 +298,24 @@ export async function mockGetInvitation(token) {
 export async function mockAcceptInvitation(token) {
   await delay();
   throwMockFailure(token);
-  return mockGetInvitation(token);
+  if (
+    token === "invite-expired" ||
+    token === "invite-revoked" ||
+    token === "invite-missing"
+  ) {
+    throw new ApiError({
+      status: 400,
+      title: "Cannot accept invalid invitation",
+      code: "INVITATION_INVALID",
+      correlationId: "mock-invite-0400",
+    });
+  }
+  return {
+    id: token,
+    workspaceName: "Sample workspace",
+    role: "Member",
+    status: "accepted",
+  };
 }
 
 export async function mockDeclineInvitation(token) {

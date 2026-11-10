@@ -2,25 +2,27 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { Section, SectionHeader } from "@/components/layout/section";
+import { Reveal } from "@/components/layout/reveal";
 import { cn } from "@/lib/cn";
 
 export function Pricing() {
   const plans = siteConfig.plans?.list || [];
 
   return (
-    <Section id="pricing" className="py-20 sm:py-28">
-      <SectionHeader
-        eyebrow="Pricing"
-        title="Simple plans that scale with you."
-      />
+    <Section id="pricing" className="py-16 sm:py-24">
+      <Reveal>
+        <SectionHeader
+          eyebrow="Pricing"
+          title="Simple plans that scale with you."
+        />
 
-      {/* Visible disclaimer line */}
-      <p className="mx-auto -mt-6 mb-12 max-w-xl text-center font-sans text-xs sm:text-sm font-medium text-[var(--text-secondary)]">
-        Proposed pricing and limits, subject to change.
-      </p>
+        {/* Visible disclaimer line */}
+        <p className="mx-auto -mt-6 mb-12 max-w-xl text-center font-sans text-xs sm:text-sm font-medium text-[var(--text-secondary)]">
+          Proposed pricing and limits, subject to change.
+        </p>
 
-      {/* Pricing cards grid: equal height on desktop, featured first on mobile */}
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 items-stretch lg:grid-cols-3">
+        {/* Pricing cards grid: equal height on desktop, featured first on mobile */}
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 items-stretch lg:grid-cols-3">
         {plans.map((plan) => {
           const isFeatured = Boolean(plan.featured);
           const orderClass = isFeatured
@@ -64,7 +66,7 @@ export function Pricing() {
                     {plan.name}
                   </span>
                   {isFeatured && (
-                    <span className="rounded-full bg-[var(--sand)] px-2.5 py-0.5 font-sans text-[11px] font-semibold tracking-wide text-[var(--foreground)]">
+                    <span className="rounded-full bg-[var(--sand)] px-2.5 py-0.5 font-sans text-xs font-semibold tracking-wide text-[var(--foreground)]">
                       Most popular
                     </span>
                   )}
@@ -156,7 +158,7 @@ export function Pricing() {
                           {!isShipped && (
                             <span
                               className={cn(
-                                "rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                                "rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wider",
                                 isFeatured
                                   ? "border border-white/30 bg-black/20 text-[#E6DED5]"
                                   : "border border-border/60 bg-secondary/80 text-[var(--text-secondary)]"
@@ -190,6 +192,7 @@ export function Pricing() {
           );
         })}
       </div>
+      </Reveal>
     </Section>
   );
 }

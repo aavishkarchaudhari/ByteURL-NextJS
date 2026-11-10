@@ -177,7 +177,7 @@ export function FeatureTabs() {
           setIsFocused(false);
         }
       }}
-      className="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-24"
+      className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 md:py-24"
     >
       <Reveal>
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row md:items-end">
@@ -224,11 +224,15 @@ export function FeatureTabs() {
         onValueChange={handleUserSelect}
         className="mt-6 w-full"
       >
-        <div className="border-border/60 overflow-x-auto overflow-y-hidden border-t border-b pb-1 scrollbar-none" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-          <TabsList
-            variant="line"
-            className="flex w-full min-w-max md:min-w-0 justify-start gap-1 p-0"
+        <div className="relative border-border/60 border-t border-b pb-1">
+          <div
+            className="overflow-x-auto overflow-y-hidden scrollbar-none [mask-image:linear-gradient(to_right,black_calc(100%-36px),transparent)] md:[mask-image:none]"
+            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
           >
+            <TabsList
+              variant="line"
+              className="flex w-full min-w-max md:min-w-0 justify-start gap-1 p-0"
+            >
             {tabs.map((tab) => {
               const Icon = ICON_MAP[tab.icon] || BarChart2;
               const isSelected = activeTab === tab.id;
@@ -256,7 +260,7 @@ export function FeatureTabs() {
                       {tab.label}
                     </span>
                     {!isEnabled && TAB_GROUP_STATUS === "mixed" && (
-                      <Badge variant="secondary" className="text-[10px]">
+                      <Badge variant="secondary" className="text-xs">
                         Soon
                       </Badge>
                     )}
@@ -285,6 +289,7 @@ export function FeatureTabs() {
               );
             })}
           </TabsList>
+          </div>
         </div>
 
         {/* Stacked CSS Grid: all panels occupy col-start-1 row-start-1 to eliminate layout shift */}
@@ -386,23 +391,23 @@ function TabPreview({ previewKey }) {
               {shortDomain}/launch
             </span>
           </div>
-          <p className="mb-3 text-[10px] text-muted-foreground italic">Illustrative data</p>
+          <p className="mb-3 text-xs text-muted-foreground italic">Illustrative data</p>
           <div className="grid grid-cols-3 gap-3">
             <div className="rounded-lg border border-border bg-card p-3">
-              <p className="text-[11px] text-muted-foreground">Total clicks</p>
+              <p className="text-xs text-muted-foreground">Total clicks</p>
               <p className="font-display text-xl text-foreground">1,420</p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
-              <p className="text-[11px] text-muted-foreground">Unique visitors</p>
+              <p className="text-xs text-muted-foreground">Unique visitors</p>
               <p className="font-display text-xl text-foreground">980</p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
-              <p className="text-[11px] text-muted-foreground">Top country</p>
+              <p className="text-xs text-muted-foreground">Top country</p>
               <p className="font-display text-xl text-foreground">US (45%)</p>
             </div>
           </div>
           <div className="mt-4 rounded-lg border border-border bg-card p-3">
-            <p className="mb-2 text-[11px] font-medium text-muted-foreground">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">
               Geographic breakdown
             </p>
             <div className="space-y-1.5 text-xs">
@@ -535,7 +540,7 @@ function TabPreview({ previewKey }) {
           <div className="mt-4 rounded-lg border border-border bg-card p-3">
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="text-muted-foreground font-medium">A/B Split Test</span>
-              <span className="font-mono text-muted-foreground text-[11px] tabular-nums">60% / 40%</span>
+              <span className="font-mono text-muted-foreground text-xs tabular-nums">60% / 40%</span>
             </div>
             <div className="h-2 w-full rounded-full bg-secondary overflow-hidden flex">
               <div className="h-full bg-olive rounded-l-full" style={{ width: "60%" }} />
@@ -565,7 +570,7 @@ function TabPreview({ previewKey }) {
               <span className="font-mono text-muted-foreground">
                 docs.example.test/v1
               </span>
-              <span className="inline-flex items-center gap-1 rounded bg-success-tint px-2 py-0.5 text-[11px] font-medium text-success-text">
+              <span className="inline-flex items-center gap-1 rounded bg-success-tint px-2 py-0.5 text-xs font-medium text-success-text">
                 <span className="size-1 rounded-full bg-success" />
                 Safe
               </span>
@@ -574,7 +579,7 @@ function TabPreview({ previewKey }) {
               <span className="font-mono text-muted-foreground">
                 status.example.test
               </span>
-              <span className="inline-flex items-center gap-1 rounded bg-success-tint px-2 py-0.5 text-[11px] font-medium text-success-text">
+              <span className="inline-flex items-center gap-1 rounded bg-success-tint px-2 py-0.5 text-xs font-medium text-success-text">
                 <span className="size-1 rounded-full bg-success" />
                 Safe
               </span>
@@ -583,7 +588,7 @@ function TabPreview({ previewKey }) {
               <span className="font-mono text-muted-foreground">
                 beta.example.test/signup
               </span>
-              <span className="inline-flex items-center gap-1 rounded bg-amber-tint px-2 py-0.5 text-[11px] font-medium text-amber-text">
+              <span className="inline-flex items-center gap-1 rounded bg-amber-tint px-2 py-0.5 text-xs font-medium text-amber-text">
                 <span className="size-1 rounded-full bg-amber animate-pulse" />
                 Scanning
               </span>
@@ -607,7 +612,7 @@ function TabPreview({ previewKey }) {
             </span>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-[11px]">
+            <table className="w-full text-left font-mono text-xs">
               <thead className="border-b border-border text-muted-foreground">
                 <tr>
                   <th className="pb-1">Alias</th>
@@ -656,13 +661,13 @@ function TabPreview({ previewKey }) {
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="font-medium text-foreground">Autumn Launch 2026</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
                   #product
                 </span>
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
                   #q4-release
                 </span>
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
                   #announcement
                 </span>
               </div>

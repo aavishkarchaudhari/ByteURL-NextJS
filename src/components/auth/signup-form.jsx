@@ -25,7 +25,7 @@ export function SignupForm({ initialUrl = "" }) {
 
   const urlParam = initialUrl || (searchParams ? searchParams.get("url") : "") || "";
   const nextParam = searchParams ? searchParams.get("next") : null;
-  const safeNext = getSafeRedirect(nextParam, siteConfig.routes.appHome);
+  const safeNext = getSafeRedirect(nextParam, siteConfig.routes.links);
 
   const {
     register,

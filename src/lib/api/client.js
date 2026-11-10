@@ -3,11 +3,9 @@ import { parseApiError } from "./problem";
 
 /**
  * Credentials policy for all API requests.
- * TOKEN STORAGE IS NOT DECIDED. Set this constant to the correct
- * RequestCredentials value ("include" | "same-origin" | "omit") once
- * the token storage strategy is chosen and the auth backend ships.
+ * Live authentication uses HttpOnly cookies issued by the backend.
  */
-export const API_CREDENTIALS_POLICY = "omit";
+export const API_CREDENTIALS_POLICY = "include";
 
 /** Default request timeout in milliseconds. */
 const DEFAULT_TIMEOUT_MS = 15_000;

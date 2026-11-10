@@ -1,5 +1,7 @@
 import { siteConfig } from "@/config/site";
 
 export function buildShortUrl(alias) {
-  return `https://${siteConfig.domains.shortDomain}/${encodeURIComponent(alias)}`;
+  const domain =
+    siteConfig.domains.shortDomain || new URL(siteConfig.url).host;
+  return `https://${domain}/${encodeURIComponent(alias)}`;
 }

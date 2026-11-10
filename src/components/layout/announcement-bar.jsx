@@ -22,11 +22,12 @@ export function AnnouncementBar() {
         <a
           href={announcement.link.href}
           target="_blank"
-          rel="noopener noreferrer"
+          rel="noopener noreferrer nofollow"
           className="inline-flex items-center gap-1 font-semibold text-[var(--amber)] underline-offset-2 hover:underline"
         >
           {announcement.link.label}
           <ArrowRight className="size-3.5" strokeWidth={1.5} />
+          <span className="sr-only"> (opens in a new tab)</span>
         </a>
       )}
       <button
