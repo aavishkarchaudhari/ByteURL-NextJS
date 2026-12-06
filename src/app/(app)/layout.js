@@ -1,4 +1,3 @@
-import { WorkspaceProvider } from "@/lib/workspaces/workspace-context";
 import { AppShell } from "@/components/app/app-shell";
 
 export const metadata = {
@@ -9,9 +8,5 @@ export const metadata = {
 };
 
 export default function AppLayout({ children }) {
-  return (
-    <WorkspaceProvider>
-      <AppShell>{children}</AppShell>
-    </WorkspaceProvider>
-  );
+  return <AppShell>{children}</AppShell>;
 }

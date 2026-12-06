@@ -5,8 +5,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Link2, Plus, RotateCcw } from "lucide-react";
 import { siteConfig } from "@/config/site";
-import { can } from "@/config/permissions";
-import { useWorkspace } from "@/lib/workspaces/workspace-context";
+import { getErrorMessage } from "@/lib/api/errorMessages";
 import { useLinks } from "@/hooks/use-links";
 import { LinkUsageMeter } from "./link-usage-meter";
 import { LinksToolbar } from "./links-toolbar";
@@ -18,13 +17,11 @@ import { SelectionBar } from "./selection-bar";
 import { useBulkSelect } from "@/hooks/use-bulk-select";
 
 const CreateLinkDialog = dynamic(
-  () =>
-    import("./create-link-dialog").then((mod) => mod.CreateLinkDialog),
+  () => import("./create-link-dialog").then((mod) => mod.CreateLinkDialog),
   { ssr: false }
 );
 
 export function LinksList() {
-  const { currentWorkspace, role } = useWorkspace();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -32,17 +29,20 @@ export function LinksList() {
   const [createDialogOpen, setCreateDialogOpen] = useState(
     () => searchParams.get("create") === "1"
   );
-  const isLinksFeatureEnabled = Boolean(siteConfig.features?.links);
-  const canCreate = isLinksFeatureEnabled && can(role, "links.create");
+
   const query = useMemo(() => {
     const rawStatus = searchParams.get("status");
-    const status = ["all", "active", "archived"].includes(rawStatus)
-      ? rawStatus
-      : "active";
+    const upperStatus = rawStatus ? rawStatus.toUpperCase() : "ALL";
+    const status =
+      upperStatus === "ACTIVE" || upperStatus === "DISABLED"
+        ? upperStatus
+        : "all";
+
     const rawSort = searchParams.get("sort");
-    const sort = ["newest", "oldest", "alias"].includes(rawSort)
+    const sort = ["newest", "oldest", "title", "status"].includes(rawSort)
       ? rawSort
       : "newest";
+
     const rawPage = Number.parseInt(searchParams.get("page") ?? "1", 10);
     const page =
       Number.isInteger(rawPage) && rawPage > 0 ? String(rawPage) : "1";
@@ -54,13 +54,9 @@ export function LinksList() {
       page,
     };
   }, [searchParams]);
-  const { data, error, isLoading, refetch } = useLinks(
-    currentWorkspace?.id,
-    query
-  );
-  const limit = siteConfig.plans.list.find(
-    (plan) => plan.id === "free"
-  ).activeLinks;
+
+  const { data, error, isLoading, refetch } = useLinks(query);
+  const limit = siteConfig.linkRules.maxPerUser ?? 500;
 
   const bulkSelect = useBulkSelect(data?.items ?? []);
   const { clearSelection } = bulkSelect;
@@ -76,7 +72,8 @@ export function LinksList() {
         if (
           !value ||
           value === "newest" ||
-          (key === "status" && value === "active")
+          (key === "status" && value === "all") ||
+          (key === "page" && value === "1")
         ) {
           params.delete(key);
         } else {
@@ -103,7 +100,7 @@ export function LinksList() {
 
   const hasFilters =
     Boolean(query.search) ||
-    query.status !== "active" ||
+    query.status !== "all" ||
     query.sort !== "newest";
 
   return (
@@ -111,34 +108,30 @@ export function LinksList() {
       <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-olive mb-2 text-xs font-semibold tracking-[0.16em] uppercase">
-            Workspace links
+            Link management
           </p>
-          <h1 id="links-heading" tabIndex={-1} className="font-display text-4xl outline-none">
+          <h1
+            id="links-heading"
+            tabIndex={-1}
+            className="font-display text-4xl outline-none"
+          >
             Links
           </h1>
         </div>
-        <div className="flex flex-col items-start sm:items-end gap-1.5">
-          <button
-            type="button"
-            className="bg-primary text-primary-foreground inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            disabled={!canCreate}
-            onClick={() => setCreateDialogOpen(true)}
-          >
-            <Plus aria-hidden="true" size={17} strokeWidth={1.5} />
-            Create link
-          </button>
-          {!canCreate && (
-            <span className="text-xs text-muted-foreground">
-              {!isLinksFeatureEnabled
-                ? "Links feature is currently disabled."
-                : "Your role has view-only access."}
-            </span>
-          )}
-        </div>
+        <button
+          type="button"
+          className="bg-primary text-primary-foreground inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => setCreateDialogOpen(true)}
+        >
+          <Plus aria-hidden="true" size={17} strokeWidth={1.5} />
+          Create link
+        </button>
       </div>
+
       <div className="mb-6">
         <LinkUsageMeter used={data?.totalCount ?? 0} limit={limit} />
       </div>
+
       <LinksToolbar
         query={{ ...query, search }}
         onQueryChange={(changes) => {
@@ -146,18 +139,23 @@ export function LinksList() {
           else updateQuery(changes);
         }}
       />
+
       {isLoading ? (
         <div className="mt-6">
           <LinkListSkeleton />
         </div>
       ) : error ? (
         <div className="border-danger/30 bg-danger-tint mt-6 rounded-xl border p-5">
-          <p className="font-medium">Could not load links.</p>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Reference: {error.correlationId ?? "unavailable"}
+          <p className="font-medium text-danger-text">
+            {getErrorMessage(error)}
           </p>
+          {error.correlationId && (
+            <p className="text-muted-foreground mt-1 text-xs font-mono">
+              Reference: {error.correlationId}
+            </p>
+          )}
           <button
-            className="border-border mt-4 min-h-11 rounded-lg border px-3 text-sm"
+            className="border-border bg-card mt-4 min-h-11 rounded-lg border px-3 text-sm"
             onClick={refetch}
           >
             Retry
@@ -171,8 +169,6 @@ export function LinksList() {
                 selectedIds={bulkSelect.selectedIds}
                 onClearSelection={bulkSelect.clearSelection}
                 setSelectedIds={bulkSelect.setSelectedIds}
-                workspaceId={currentWorkspace?.id}
-                role={role}
                 onSuccess={refetch}
               />
             </div>
@@ -181,8 +177,6 @@ export function LinksList() {
             <div className="hidden md:block">
               <LinksTable
                 links={data.items}
-                workspaceId={currentWorkspace?.id}
-                role={role}
                 onSuccess={refetch}
                 selectedIds={bulkSelect.selectedIds}
                 onToggleOne={bulkSelect.toggleOne}
@@ -194,8 +188,6 @@ export function LinksList() {
             <div className="md:hidden">
               <LinksCards
                 links={data.items}
-                workspaceId={currentWorkspace?.id}
-                role={role}
                 onSuccess={refetch}
                 selectedIds={bulkSelect.selectedIds}
                 onToggleOne={bulkSelect.toggleOne}
@@ -238,10 +230,10 @@ export function LinksList() {
           ) : null}
         </div>
       )}
+
       <CreateLinkDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
-        workspaceId={currentWorkspace?.id}
         currentUsed={data?.totalCount ?? 0}
         initialDestination={searchParams.get("url") ?? ""}
         onSuccess={refetch}

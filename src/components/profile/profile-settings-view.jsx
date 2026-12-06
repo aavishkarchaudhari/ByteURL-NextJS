@@ -1,295 +1,241 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { Loader2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { KeyRound, Loader2, LogOut, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
-import { updateProfile, changePassword } from "@/lib/auth/authService";
+import { siteConfig } from "@/config/site";
+import { useAuth } from "@/lib/auth/auth-context";
 import { getErrorMessage } from "@/lib/api/errorMessages";
-import { PasswordField } from "@/components/auth/password-field";
-import { PasswordStrength } from "@/components/auth/password-strength";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
-const profileSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Name must be at least 2 characters.")
-    .max(80, "Name must be 80 characters or fewer."),
-});
-
-const passwordChangeSchema = z
-  .object({
-    currentPassword: z.string().min(1, "Current password is required."),
-    newPassword: z
-      .string()
-      .min(8, "Password must be at least 8 characters.")
-      .max(128, "Password cannot exceed 128 characters.")
-      .refine(
-        (val) => /[a-zA-Z]/.test(val),
-        "Password must contain at least one letter."
-      )
-      .refine(
-        (val) => /[0-9]/.test(val),
-        "Password must contain at least one number."
-      ),
-    confirmPassword: z.string().min(1, "Please confirm your new password."),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Passwords do not match.",
-    path: ["confirmPassword"],
+function formatMemberSince(isoDate) {
+  if (!isoDate) return "Unavailable";
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return "Unavailable";
+  return parsed.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
   });
+}
 
-export function ProfileSettingsView({ currentUser }) {
-  const [announcement, setAnnouncement] = useState("");
+export function ProfileSettingsView() {
+  const router = useRouter();
+  const { user, logout, logoutAll } = useAuth();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isLoggingOutAll, setIsLoggingOutAll] = useState(false);
+  const [confirmLogoutAllOpen, setConfirmLogoutAllOpen] = useState(false);
 
-  // Profile form
-  const {
-    register: registerProfile,
-    handleSubmit: handleProfileSubmit,
-    reset: resetProfile,
-    setError: setProfileError,
-    formState: {
-      errors: profileErrors,
-      isDirty: isProfileDirty,
-      isSubmitting: isProfileSubmitting,
-    },
-  } = useForm({
-    resolver: zodResolver(profileSchema),
-    defaultValues: {
-      name: currentUser?.name || "",
-    },
-  });
-
-  // Password form
-  const {
-    register: registerPassword,
-    handleSubmit: handlePasswordSubmit,
-    reset: resetPassword,
-    setError: setPasswordError,
-    setFocus: setPasswordFocus,
-    control: passwordControl,
-    formState: {
-      errors: passwordErrors,
-      isSubmitting: isPasswordSubmitting,
-    },
-  } = useForm({
-    resolver: zodResolver(passwordChangeSchema),
-    defaultValues: {
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    },
-  });
-
-  const newPasswordValue = useWatch({
-    control: passwordControl,
-    name: "newPassword",
-    defaultValue: "",
-  });
-
-  const onProfileSave = async (data) => {
+  async function handleLogout() {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
     try {
-      await updateProfile({ name: data.name });
-      resetProfile({ name: data.name });
-      const msg = "Profile updated successfully.";
-      toast.success(msg);
-      setAnnouncement(msg);
-    } catch (err) {
-      const msg = getErrorMessage(err);
-      setProfileError("name", { message: msg });
-      toast.error(msg);
-      setAnnouncement(msg);
+      await logout();
+      toast.success("Signed out of this device");
+      router.replace(siteConfig.routes.login);
+    } finally {
+      setIsLoggingOut(false);
     }
-  };
+  }
 
-  const onPasswordSave = async (data) => {
+  async function handleLogoutAll(event) {
+    event.preventDefault();
+    if (isLoggingOutAll) return;
+    setIsLoggingOutAll(true);
     try {
-      await changePassword({
-        currentPassword: data.currentPassword,
-        newPassword: data.newPassword,
-      });
-      resetPassword();
-      const msg = "Password updated successfully.";
-      toast.success(msg);
-      setAnnouncement(msg);
+      await logoutAll();
+      toast.success("Signed out of all devices");
+      setConfirmLogoutAllOpen(false);
+      router.replace(siteConfig.routes.login);
     } catch (err) {
-      if (
-        err.status === 401 ||
-        err.code === "AUTH_INVALID_CREDENTIALS" ||
-        err.fieldErrors?.some((f) => f.field === "currentPassword")
-      ) {
-        setPasswordError("currentPassword", {
-          message: "Current password is incorrect.",
-        });
-        setPasswordFocus("currentPassword");
-      } else {
-        const msg = getErrorMessage(err);
-        setPasswordError("currentPassword", { message: msg });
-        toast.error(msg);
-      }
+      toast.error(getErrorMessage(err));
+      setIsLoggingOutAll(false);
     }
-  };
+  }
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8">
-      <div className="sr-only" aria-live="polite">
-        {announcement}
-      </div>
-
       <header className="space-y-1">
         <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Profile settings
+          Account settings
         </h1>
         <p className="text-sm text-muted-foreground">
-          Manage your personal account details and security credentials.
+          Review your account status, password recovery, and active sessions.
         </p>
       </header>
 
-      {/* Profile Form */}
+      {/* Account Details */}
       <section
-        aria-labelledby="profile-info-heading"
-        className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm"
+        aria-labelledby="account-info-heading"
+        className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm space-y-5"
       >
         <h2
-          id="profile-info-heading"
-          className="font-heading text-lg font-semibold text-foreground mb-4"
+          id="account-info-heading"
+          className="font-heading text-lg font-semibold text-foreground"
         >
-          Profile information
+          Account details
         </h2>
 
-        <form
-          onSubmit={handleProfileSubmit(onProfileSave)}
-          className="space-y-4 max-w-xl"
-          noValidate
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="display-name" className="text-xs font-medium">
-              Display name
-            </Label>
-            <Input
-              id="display-name"
-              {...registerProfile("name")}
-              aria-invalid={Boolean(profileErrors.name)}
-              aria-describedby={
-                profileErrors.name ? "display-name-error" : undefined
-              }
-              className="h-10 text-sm"
-              autoComplete="name"
-            />
-            {profileErrors.name && (
-              <p
-                id="display-name-error"
-                role="alert"
-                className="text-xs text-destructive font-medium mt-1"
-              >
-                {profileErrors.name.message}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
+        <div className="grid grid-cols-1 gap-4 max-w-xl sm:grid-cols-2">
+          <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="account-email" className="text-xs font-medium">
               Email address
             </Label>
             <Input
               id="account-email"
               type="email"
-              value={currentUser?.email || "mock.user@example.test"}
+              value={user?.email || ""}
               readOnly
               disabled
-              className="h-10 text-sm opacity-70 cursor-not-allowed bg-secondary/30"
+              className="h-10 text-sm opacity-80 cursor-not-allowed bg-secondary/30"
             />
-            <p className="text-xs text-muted-foreground">
-              Your email address is managed by your account and cannot be
-              changed.
-            </p>
           </div>
 
-          <div className="pt-2">
-            <Button
-              type="submit"
-              disabled={!isProfileDirty || isProfileSubmitting}
-              className="min-h-10 px-4 text-xs font-medium"
-            >
-              {isProfileSubmitting && (
-                <Loader2
-                  aria-hidden="true"
-                  className="mr-2 size-3.5 animate-spin"
-                />
-              )}
-              <span>Save profile</span>
-            </Button>
+          <div className="space-y-1.5">
+            <Label htmlFor="account-status" className="text-xs font-medium">
+              Status
+            </Label>
+            <Input
+              id="account-status"
+              type="text"
+              value={user?.status || "ACTIVE"}
+              readOnly
+              disabled
+              className="h-10 text-sm opacity-80 cursor-not-allowed bg-secondary/30"
+            />
           </div>
-        </form>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="account-created" className="text-xs font-medium">
+              Member since
+            </Label>
+            <Input
+              id="account-created"
+              type="text"
+              value={formatMemberSince(user?.created_at)}
+              readOnly
+              disabled
+              className="h-10 text-sm opacity-80 cursor-not-allowed bg-secondary/30"
+            />
+          </div>
+
+          {user?.id && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="account-id" className="text-xs font-medium">
+                Account ID
+              </Label>
+              <Input
+                id="account-id"
+                type="text"
+                value={user.id}
+                readOnly
+                disabled
+                className="h-10 font-mono text-xs opacity-80 cursor-not-allowed bg-secondary/30"
+              />
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* Change Password Form */}
+      {/* Security & Sessions */}
       <section
         aria-labelledby="security-heading"
-        className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm"
+        className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm space-y-5"
       >
-        <h2
-          id="security-heading"
-          className="font-heading text-lg font-semibold text-foreground mb-4"
-        >
-          Change password
-        </h2>
+        <div>
+          <h2
+            id="security-heading"
+            className="font-heading text-lg font-semibold text-foreground"
+          >
+            Security &amp; sessions
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Reset your password by email or revoke your active refresh sessions.
+          </p>
+        </div>
 
-        <form
-          onSubmit={handlePasswordSubmit(onPasswordSave)}
-          className="space-y-4 max-w-xl"
-          noValidate
-        >
-          <PasswordField
-            id="current-password"
-            label="Current password"
-            autoComplete="current-password"
-            error={passwordErrors.currentPassword?.message}
-            {...registerPassword("currentPassword")}
-          />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild variant="outline" className="min-h-11 gap-2">
+            <Link href={siteConfig.routes.forgotPassword}>
+              <KeyRound aria-hidden="true" size={16} strokeWidth={1.5} />
+              <span>Reset password via email</span>
+            </Link>
+          </Button>
 
-          <div className="space-y-1">
-            <PasswordField
-              id="new-password"
-              label="New password"
-              autoComplete="new-password"
-              error={passwordErrors.newPassword?.message}
-              {...registerPassword("newPassword")}
-            />
-            <PasswordStrength password={newPasswordValue} />
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            className="min-h-11 gap-2"
+          >
+            {isLoggingOut ? (
+              <Loader2
+                aria-hidden="true"
+                size={16}
+                strokeWidth={1.5}
+                className="animate-spin"
+              />
+            ) : (
+              <LogOut aria-hidden="true" size={16} strokeWidth={1.5} />
+            )}
+            <span>{isLoggingOut ? "Signing out..." : "Sign out"}</span>
+          </Button>
 
-          <PasswordField
-            id="confirm-password"
-            label="Confirm new password"
-            autoComplete="new-password"
-            error={passwordErrors.confirmPassword?.message}
-            {...registerPassword("confirmPassword")}
-          />
-
-          <div className="pt-2">
-            <Button
-              type="submit"
-              disabled={isPasswordSubmitting}
-              className="min-h-10 px-4 text-xs font-medium"
-            >
-              {isPasswordSubmitting && (
-                <Loader2
-                  aria-hidden="true"
-                  className="mr-2 size-3.5 animate-spin"
-                />
-              )}
-              <span>Update password</span>
-            </Button>
-          </div>
-        </form>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setConfirmLogoutAllOpen(true)}
+            disabled={isLoggingOutAll}
+            className="min-h-11 gap-2 text-destructive border-destructive/30 hover:bg-destructive/10"
+          >
+            <ShieldAlert aria-hidden="true" size={16} strokeWidth={1.5} />
+            <span>Sign out of all devices</span>
+          </Button>
+        </div>
       </section>
+
+      <AlertDialog
+        open={confirmLogoutAllOpen}
+        onOpenChange={setConfirmLogoutAllOpen}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sign out of all devices?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This revokes all active refresh tokens for your account across
+              every browser and device. You will need to log in again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel autoFocus disabled={isLoggingOutAll}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isLoggingOutAll}
+              onClick={handleLogoutAll}
+            >
+              {isLoggingOutAll ? "Signing out..." : "Sign out everywhere"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
-

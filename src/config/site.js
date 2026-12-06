@@ -1,7 +1,6 @@
 import { reservedAliases } from "./reservedAliases.js";
 
-const apiMode = process.env.NEXT_PUBLIC_API_MODE || "mock";
-const mockLinksFeatureOverride = apiMode === "mock";
+const apiMode = process.env.NEXT_PUBLIC_API_MODE || "live";
 const configuredSiteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
@@ -14,12 +13,12 @@ export const siteConfig = {
     name: "ByteURL",
     tagline: "Short links. Sharper insight.",
     description:
-      "ByteURL turns long URLs into short, manageable links. Analytics, QR codes and smart routing are on the way.",
-    eyebrow: "Safe · Smart Links",
+      "ByteURL turns long URLs into fast short links with expiration controls and privacy-first click analytics.",
+    eyebrow: "Fast · Privacy-first Links",
     year: 2026,
     creator: {
       name: "Aavishkar Chaudhari",
-      url: "https://github.com/aavvishkarchaudhari",
+      url: "https://github.com/aavishkarchaudhari",
       avatar: "/avatar.png",
     },
   },
@@ -54,84 +53,45 @@ export const siteConfig = {
     },
   },
   plans: {
-    status: "proposed",
+    status: "live",
     list: [
       {
         id: "free",
         name: "Free",
-        featured: false,
-        price: "$0",
-        cadence: "Forever free",
-        cta: { label: "Start free", href: "/signup" },
-        activeLinks: 50,
-        trackedClicksPerMonth: 5_000,
-        analyticsHistoryLabel: "30 days",
-        teamMembers: 1,
-        extras: ["Core features"],
-        features: [
-          { label: "Core link shortening", featureFlag: "links" },
-          { label: "Custom aliases", featureFlag: "customAliases" },
-          { label: "QR codes", featureFlag: "qrCodes" },
-        ],
-      },
-      {
-        id: "pro",
-        name: "Pro",
         featured: true,
-        price: "$19",
-        cadence: "Billed monthly",
-        cta: { label: "Choose Pro", href: "/signup?plan=pro" },
-        activeLinks: 1_000,
-        trackedClicksPerMonth: 100_000,
-        analyticsHistoryLabel: "12 months",
-        teamMembers: 5,
-        extras: ["Smart routing", "Password protection"],
+        price: "$0",
+        cadence: "Included for every account",
+        cta: { label: "Get started free", href: "/signup" },
+        activeLinks: 500,
+        analyticsHistoryLabel: "365 days",
         features: [
-          { label: "Everything in Free", featureFlag: "links" },
-          { label: "Smart routing", featureFlag: "smartRouting" },
-          { label: "Password protection", featureFlag: "passwordLinks" },
-          { label: "Link expiry", featureFlag: "linkExpiry" },
-        ],
-      },
-      {
-        id: "business",
-        name: "Business",
-        featured: false,
-        price: "$79",
-        cadence: "Billed monthly",
-        cta: { label: "Choose Business", href: "/signup?plan=business" },
-        activeLinks: 10_000,
-        trackedClicksPerMonth: 1_000_000,
-        analyticsHistoryLabel: "36 months",
-        teamMembers: 25,
-        extras: ["Everything in Pro", "Audit log"],
-        features: [
-          { label: "Everything in Pro", featureFlag: "links" },
-          { label: "Team workspaces", featureFlag: "workspaces" },
-          { label: "Audit log", featureFlag: "auditLog" },
-          { label: "Bulk CSV & UTM", featureFlag: "bulkCsv" },
+          { label: "Up to 500 managed links", featureFlag: "links" },
+          { label: "Automatic 7-character Base62 short codes", featureFlag: "links" },
+          { label: "365-day click totals, history & recent visits", featureFlag: "analytics" },
+          { label: "Optional link expiration timestamps", featureFlag: "linkExpiry" },
+          { label: "Enable, disable & soft-delete controls", featureFlag: "links" },
         ],
       },
     ],
   },
   features: {
-    analytics: false,
+    analytics: true,
     smartRouting: false,
     linkSafety: false,
-    customAliases: mockLinksFeatureOverride,
+    customAliases: false,
     qrCodes: false,
     passwordLinks: false,
-    linkExpiry: false,
+    linkExpiry: true,
     utmBuilder: false,
     bulkCsv: false,
     customDomains: false,
     auditLog: false,
-    workspaces: mockLinksFeatureOverride,
+    workspaces: false,
     linkControls: false,
     oneTimeLinks: false,
     tags: false,
     campaigns: false,
-    links: mockLinksFeatureOverride,
+    links: true,
     razorpay: false,
     measuredLatency: undefined,
     auth: {
@@ -146,57 +106,32 @@ export const siteConfig = {
     aliasMinLength: 3,
     aliasMaxLength: 32,
     titleMaxLength: 120,
-    tagsMaxCount: 10,
-    tagMaxLength: 32,
+    maxPerUser: 500,
     reservedAliases,
   },
-  linkControlsList: [
-    "Password protection",
-    "Link expiry",
-    "Click limits",
-    "One-time redirect",
-  ],
-  measuredLatency: undefined,
   statsRow: [
     {
       id: "free-links",
-      label: "Active links on Free plan",
-      tag: "Proposed",
-      getValue: (cfg) => cfg.plans?.list?.find((p) => p.id === "free")?.activeLinks ?? 50,
+      label: "Short links per account",
+      getValue: (cfg) => cfg.linkRules?.maxPerUser ?? 500,
     },
     {
-      id: "roles",
-      label: "Workspace roles",
-      getValue: (cfg) => (Array.isArray(cfg.roles) ? cfg.roles.length : 4),
+      id: "analytics-retention",
+      label: "Days of click analytics retention",
+      getValue: () => 365,
     },
     {
-      id: "link-controls",
-      label: "Link control options",
-      getValue: (cfg) => (Array.isArray(cfg.linkControlsList) ? cfg.linkControlsList.length : 4),
-    },
-    {
-      id: "latency",
-      label: "p95 redirect latency",
-      suffix: "ms",
-      getValue: (cfg) => cfg.measuredLatency ?? cfg.features?.measuredLatency,
-      condition: (cfg) => {
-        const val = cfg.measuredLatency ?? cfg.features?.measuredLatency;
-        return typeof val === "number" && !Number.isNaN(val);
-      },
+      id: "raw-ips",
+      label: "Raw IP addresses stored",
+      getValue: () => 0,
     },
   ],
   capabilityChips: [
     { label: "Click analytics", icon: "BarChart2", featureFlag: "analytics" },
-    { label: "QR codes", icon: "QrCode", featureFlag: "qrCodes" },
     { label: "Link expiry", icon: "Clock", featureFlag: "linkExpiry" },
-    { label: "Password protection", icon: "Lock", featureFlag: "passwordLinks" },
-    { label: "One-time links", icon: "Zap", featureFlag: "oneTimeLinks" },
-    { label: "Bulk CSV", icon: "FileSpreadsheet", featureFlag: "bulkCsv" },
-    { label: "UTM builder", icon: "Tag", featureFlag: "utmBuilder" },
-    { label: "Tags", icon: "Tags", featureFlag: "tags" },
-    { label: "Campaigns", icon: "Layers", featureFlag: "campaigns" },
-    { label: "Smart routing", icon: "Route", featureFlag: "smartRouting" },
-    { label: "Link safety scans", icon: "ShieldCheck", featureFlag: "linkSafety" },
+    { label: "Fast cached redirects", icon: "Zap", featureFlag: "links" },
+    { label: "RFC 9457 error references", icon: "ShieldCheck", featureFlag: "links" },
+    { label: "Password reset", icon: "Lock", featureFlag: "links" },
   ],
   featureTabs: [
     {
@@ -369,39 +304,25 @@ export const siteConfig = {
       id: "backend-redirects",
       icon: "Server",
       title: "Backend-first redirects",
-      text: "Redirects are served by the backend, separate from the dashboard.",
+      text: "Redirects are served directly by the backend with Redis and in-memory caching, separate from the dashboard.",
       status: "live",
-    },
-    {
-      id: "link-safety",
-      icon: "ShieldCheck",
-      title: "Link safety scanning",
-      text: "Destinations are checked before going live and re-scanned on a schedule.",
-      status: "soon",
-    },
-    {
-      id: "workspaces",
-      icon: "Users",
-      title: "Role-based workspaces",
-      text: "Workspaces provide access control across Owner, Admin, Member, and Viewer roles.",
-      status: "soon",
     },
     {
       id: "error-reference",
       icon: "AlertCircle",
       title: "Reference IDs for support",
-      text: "Clear error messages include a reference ID you can quote to support.",
-      status: "soon",
+      text: "Every error returns RFC 9457 Problem Details with a correlation ID you can quote cleanly without leaking data.",
+      status: "live",
     },
     {
       id: "privacy-ip",
       icon: "Lock",
       title: "Visitor privacy protection",
-      text: "No raw IP addresses are stored.",
-      status: "hidden",
+      text: "Zero raw visitor IP addresses are written to the click analytics store.",
+      status: "live",
     },
   ],
-  roles: ["Owner", "Admin", "Member", "Viewer"],
+  roles: ["Owner"],
   navLinks: [
     { label: "Features", href: "/#features" },
     { label: "Pricing", href: "/#pricing" },
@@ -419,8 +340,8 @@ export const siteConfig = {
     {
       category: "Legal",
       links: [
-        { label: "Privacy", href: null },
-        { label: "Terms", href: null },
+        { label: "Privacy", href: "/privacy" },
+        { label: "Terms", href: "/terms" },
       ],
     },
     {
@@ -432,7 +353,7 @@ export const siteConfig = {
         },
         {
           label: "GitHub",
-          href: "https://github.com/aavvishkarchaudhari",
+          href: "https://github.com/aavishkarchaudhari",
         },
         {
           label: "Discord",
@@ -449,7 +370,7 @@ export const siteConfig = {
     },
     {
       name: "GitHub",
-      href: "https://github.com/aavvishkarchaudhari",
+      href: "https://github.com/aavishkarchaudhari",
       color: "#24262a",
     },
     {
@@ -461,69 +382,49 @@ export const siteConfig = {
   faq: [
     {
       id: "plan-limits",
-      question: "What are the plan limits?",
+      question: "How many short links can I create?",
       answer:
-        "ByteURL proposes 50 active links and 5,000 tracked clicks per month on Free, 1,000 links on Pro, and 10,000 links on Business. All limits are proposed and subject to change.",
+        "Every ByteURL account can create and manage up to 500 links (with unlimited clicks tracked during the 365-day retention window).",
     },
     {
       id: "link-expiry",
-      question: "Can I set links to expire?",
+      question: "Can I set links to expire or disable them?",
       answer:
-        "Link expiry is on the roadmap and will allow scheduling link expiration by date or total clicks.",
-    },
-    {
-      id: "password-links",
-      question: "Can I protect links with a password?",
-      answer:
-        "Password protection is in development. When released, you will be able to restrict link access with a secret passphrase.",
-    },
-    {
-      id: "custom-domains",
-      question: "Can I use my own domain?",
-      answer: "Custom domains are on the roadmap.",
+        "Yes. You can set an optional expiration timestamp when creating or editing any link, or disable and re-enable a link at any time.",
     },
     {
       id: "analytics-history",
-      question: "How long is analytics history retained?",
+      question: "How does click analytics work?",
       answer:
-        "Analytics history retention is 30 days on Free, 12 months on Pro, and 36 months on Business.",
+        "ByteURL records privacy-first click events asynchronously without slowing down redirects or storing raw visitor IP addresses. Totals, daily UTC counts, and recent referrers/user-agents are retained for 365 days.",
     },
     {
-      id: "link-safety",
-      question: "How does link safety work?",
+      id: "short-codes",
+      question: "How are short codes generated?",
       answer:
-        "Link safety verification is in development. Once available, destination links will be scanned for malicious targets before redirection.",
+        "ByteURL automatically assigns an immutable 7-character Base62 code for every link so URLs stay compact and collision-free.",
     },
   ],
   faqItems: [
     {
-      question: "What are the plan limits?",
+      question: "How many short links can I create?",
       answer:
-        "ByteURL proposes 50 active links and 5,000 tracked clicks per month on Free, 1,000 links on Pro, and 10,000 links on Business. All limits are proposed and subject to change.",
+        "Every ByteURL account can create and manage up to 500 links (with unlimited clicks tracked during the 365-day retention window).",
     },
     {
-      question: "Can I set links to expire?",
+      question: "Can I set links to expire or disable them?",
       answer:
-        "Link expiry is on the roadmap and will allow scheduling link expiration by date or total clicks.",
+        "Yes. You can set an optional expiration timestamp when creating or editing any link, or disable and re-enable a link at any time.",
     },
     {
-      question: "Can I protect links with a password?",
+      question: "How does click analytics work?",
       answer:
-        "Password protection is in development. When released, you will be able to restrict link access with a secret passphrase.",
+        "ByteURL records privacy-first click events asynchronously without slowing down redirects or storing raw visitor IP addresses. Totals, daily UTC counts, and recent referrers/user-agents are retained for 365 days.",
     },
     {
-      question: "Can I use my own domain?",
-      answer: "Custom domains are on the roadmap.",
-    },
-    {
-      question: "How long is analytics history retained?",
+      question: "How are short codes generated?",
       answer:
-        "Analytics history retention is 30 days on Free, 12 months on Pro, and 36 months on Business.",
-    },
-    {
-      question: "How does link safety work?",
-      answer:
-        "Link safety verification is in development. Once available, destination links will be scanned for malicious targets before redirection.",
+        "ByteURL automatically assigns an immutable 7-character Base62 code for every link so URLs stay compact and collision-free.",
     },
   ],
   finalCta: {
@@ -534,24 +435,21 @@ export const siteConfig = {
   gettingStartedChecklist: [
     {
       id: "create-link",
-      title: "Create your first link",
-      description: "Shorten a destination URL and start tracking visits.",
+      title: "Create your first short link",
+      description: "Shorten any HTTP or HTTPS URL with optional expiration.",
       href: "/app/links?create=1",
-      featureFlag: "links",
     },
     {
-      id: "invite-teammate",
-      title: "Invite a teammate",
-      description: "Collaborate across Owner, Admin, Member, and Viewer roles.",
-      href: "/app/settings/members",
-      featureFlag: "workspaces",
+      id: "manage-links",
+      title: "Inspect click analytics",
+      description: "Open any link to view totals, 30-day history, and recent visits.",
+      href: "/app/links",
     },
     {
-      id: "workspace-settings",
-      title: "Review workspace settings",
-      description: "Manage your workspace name, slug, and subscription limits.",
-      href: "/app/settings/workspace",
-      featureFlag: "workspaces",
+      id: "account-settings",
+      title: "Review account & security",
+      description: "Check your account details or sign out across devices.",
+      href: "/app/settings/profile",
     },
   ],
   roadmap: {

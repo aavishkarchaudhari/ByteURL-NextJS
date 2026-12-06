@@ -7,6 +7,7 @@ import {
 } from "next/font/google";
 import { Toaster } from "sonner";
 import { siteConfig } from "@/config/site";
+import { AuthProvider } from "@/lib/auth/auth-context";
 import "./globals.css";
 
 const fontDisplay = Spectral({
@@ -82,7 +83,7 @@ export default function RootLayout({ children }) {
           >
             Skip to content
           </a>
-          {children}
+          <AuthProvider>{children}</AuthProvider>
         <Toaster
             theme="light"
             position="bottom-right"

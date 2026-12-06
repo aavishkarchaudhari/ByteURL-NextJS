@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { linkService } from "@/lib/links/linkService";
 
-export function useLink(workspaceId, linkId) {
+export function useLink(linkId, enabled = true) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [isLoading, setIsLoading] = useState(Boolean(workspaceId && linkId));
+  const [isLoading, setIsLoading] = useState(Boolean(linkId && enabled));
 
   const load = useCallback(async () => {
-    if (!workspaceId || !linkId) {
+    if (!linkId || !enabled) {
       setData(null);
       setError(null);
       setIsLoading(false);
@@ -19,21 +19,21 @@ export function useLink(workspaceId, linkId) {
     setIsLoading(true);
     setError(null);
     try {
-      const result = await linkService.getLink(workspaceId, linkId);
+      const result = await linkService.getLink(linkId);
       setData(result);
     } catch (err) {
       setError(err);
     } finally {
       setIsLoading(false);
     }
-  }, [workspaceId, linkId]);
+  }, [linkId, enabled]);
 
   useEffect(() => {
     let isCurrent = true;
-    if (!workspaceId || !linkId) return undefined;
+    if (!linkId || !enabled) return undefined;
 
     linkService
-      .getLink(workspaceId, linkId)
+      .getLink(linkId)
       .then((nextData) => {
         if (isCurrent) setData(nextData);
       })
@@ -47,7 +47,7 @@ export function useLink(workspaceId, linkId) {
     return () => {
       isCurrent = false;
     };
-  }, [workspaceId, linkId]);
+  }, [linkId, enabled]);
 
   return {
     data,

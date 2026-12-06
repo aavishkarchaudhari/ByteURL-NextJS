@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, Loader2, Trash2 } from "lucide-react";
+import { Ban, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { can } from "@/config/permissions";
 import { linkService } from "@/lib/links/linkService";
 import { getErrorMessage } from "@/lib/api/errorMessages";
 import { Button } from "@/components/ui/button";
@@ -22,58 +21,51 @@ export function SelectionBar({
   selectedIds,
   onClearSelection,
   setSelectedIds,
-  workspaceId,
-  role,
   onSuccess,
 }) {
-  const [isArchiving, setIsArchiving] = useState(false);
+  const [isDisabling, setIsDisabling] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const canArchive = can(role, "links.archive");
-  const canDelete = can(role, "links.delete");
   const count = selectedIds.length;
-
   if (count === 0) return null;
 
-  const handleBulkArchive = async () => {
-    if (!workspaceId || count === 0 || isArchiving) return;
-    setIsArchiving(true);
+  const handleBulkDisable = async () => {
+    if (count === 0 || isDisabling) return;
+    setIsDisabling(true);
     try {
-      const res = await linkService.bulkArchive(workspaceId, selectedIds);
+      const res = await linkService.bulkDisable(selectedIds);
       const results = Array.isArray(res) ? res : res?.results ?? [];
       const succeeded = results.filter((item) => item.success);
       const failed = results.filter((item) => !item.success);
 
       if (failed.length === 0) {
         toast.success(
-          `${succeeded.length} ${succeeded.length === 1 ? "link" : "links"} archived`
+          `${succeeded.length} ${succeeded.length === 1 ? "link" : "links"} disabled`
         );
         onClearSelection();
       } else if (succeeded.length === 0) {
         toast.error(
-          `Failed to archive ${failed.length} ${failed.length === 1 ? "link" : "links"}`
+          `Failed to disable ${failed.length} ${failed.length === 1 ? "link" : "links"}`
         );
         setSelectedIds(failed.map((item) => item.id));
       } else {
-        toast(`${succeeded.length} archived, ${failed.length} failed`);
+        toast(`${succeeded.length} disabled, ${failed.length} failed`);
         setSelectedIds(failed.map((item) => item.id));
       }
       onSuccess?.();
     } catch (err) {
-      const message = getErrorMessage(err?.code, err?.correlationId);
-      const ref = err?.correlationId ? ` (Reference: ${err.correlationId})` : "";
-      toast.error(`${message}${ref}`);
+      toast.error(getErrorMessage(err));
     } finally {
-      setIsArchiving(false);
+      setIsDisabling(false);
     }
   };
 
   const handleBulkDelete = async () => {
-    if (!workspaceId || count === 0 || isDeleting) return;
+    if (count === 0 || isDeleting) return;
     setIsDeleting(true);
     try {
-      const res = await linkService.bulkDelete(workspaceId, selectedIds);
+      const res = await linkService.bulkDelete(selectedIds);
       const results = Array.isArray(res) ? res : res?.results ?? [];
       const succeeded = results.filter((item) => item.success);
       const failed = results.filter((item) => !item.success);
@@ -95,9 +87,7 @@ export function SelectionBar({
       setDeleteDialogOpen(false);
       onSuccess?.();
     } catch (err) {
-      const message = getErrorMessage(err?.code, err?.correlationId);
-      const ref = err?.correlationId ? ` (Reference: ${err.correlationId})` : "";
-      toast.error(`${message}${ref}`);
+      toast.error(getErrorMessage(err));
     } finally {
       setIsDeleting(false);
     }
@@ -107,7 +97,7 @@ export function SelectionBar({
     <>
       <aside
         aria-label="Bulk actions"
-        className="sticky top-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/95 p-3 shadow-md backdrop-blur"
+        className="sticky top-20 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/95 p-3 shadow-md backdrop-blur"
       >
         <div className="flex items-center gap-3">
           <span
@@ -130,16 +120,11 @@ export function SelectionBar({
           <Button
             type="button"
             variant="outline"
-            onClick={handleBulkArchive}
-            disabled={isArchiving || !canArchive}
-            title={
-              !canArchive
-                ? "You do not have permission to archive links."
-                : undefined
-            }
+            onClick={handleBulkDisable}
+            disabled={isDisabling}
             className="min-h-11 inline-flex items-center gap-2 text-xs"
           >
-            {isArchiving ? (
+            {isDisabling ? (
               <Loader2
                 aria-hidden="true"
                 size={14}
@@ -147,26 +132,16 @@ export function SelectionBar({
                 className="animate-spin"
               />
             ) : (
-              <Archive aria-hidden="true" size={14} strokeWidth={1.5} />
+              <Ban aria-hidden="true" size={14} strokeWidth={1.5} />
             )}
-            <span>Archive selected</span>
-            {!canArchive && (
-              <span className="text-muted-foreground text-xs">
-                (No permission)
-              </span>
-            )}
+            <span>Disable selected</span>
           </Button>
 
           <Button
             type="button"
             variant="outline"
             onClick={() => setDeleteDialogOpen(true)}
-            disabled={isDeleting || !canDelete}
-            title={
-              !canDelete
-                ? "Only Owner and Admin can delete links."
-                : undefined
-            }
+            disabled={isDeleting}
             className="min-h-11 inline-flex items-center gap-2 text-xs text-destructive border-destructive/30 hover:bg-destructive/10"
           >
             {isDeleting ? (
@@ -180,11 +155,6 @@ export function SelectionBar({
               <Trash2 aria-hidden="true" size={14} strokeWidth={1.5} />
             )}
             <span>Delete selected</span>
-            {!canDelete && (
-              <span className="text-muted-foreground text-xs">
-                (No permission)
-              </span>
-            )}
           </Button>
         </div>
       </aside>
@@ -215,4 +185,3 @@ export function SelectionBar({
     </>
   );
 }
-

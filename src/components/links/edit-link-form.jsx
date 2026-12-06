@@ -1,21 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Archive,
-  ExternalLink,
-  Loader2,
-  RotateCcw,
-  Trash2,
-} from "lucide-react";
+import { Ban, Loader2, RotateCcw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { siteConfig } from "@/config/site";
-import { can } from "@/config/permissions";
 import { linkService } from "@/lib/links/linkService";
-import { editLinkSchema } from "@/lib/validation/link";
+import {
+  editLinkSchema,
+  toDateTimeLocalValue,
+  toIsoUtcOrNull,
+} from "@/lib/validation/link";
 import { getErrorMessage } from "@/lib/api/errorMessages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,22 +30,16 @@ import {
 
 export function EditLinkForm({
   link,
-  workspaceId,
-  role,
   onSuccess,
   onDirtyChange,
   onDiscardRequest,
 }) {
   const router = useRouter();
-  const canEdit = can(role, "links.edit");
-  const canArchive = can(role, "links.archive");
-  const canDelete = can(role, "links.delete");
-
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
   const [serverError, setServerError] = useState(null);
-  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [disableOpen, setDisableOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [isArchiving, setIsArchiving] = useState(false);
+  const [isToggling, setIsToggling] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const {
@@ -56,20 +47,26 @@ export function EditLinkForm({
     handleSubmit,
     reset,
     setError,
+    setValue,
+    control,
     formState: { errors, isDirty, isSubmitting },
   } = useForm({
     resolver: zodResolver(editLinkSchema),
     defaultValues: {
       destination: link?.destination ?? "",
       title: link?.title ?? "",
+      expiresAt: toDateTimeLocalValue(link?.expiresAt),
     },
   });
+
+  const expiresAtValue = useWatch({ control, name: "expiresAt", defaultValue: "" });
 
   useEffect(() => {
     if (link) {
       reset({
         destination: link.destination ?? "",
         title: link.title ?? "",
+        expiresAt: toDateTimeLocalValue(link.expiresAt),
       });
     }
   }, [link, reset]);
@@ -91,169 +88,94 @@ export function EditLinkForm({
   }, [isDirty]);
 
   const onSubmit = async (values) => {
-    if (!workspaceId || !link?.id) return;
+    if (!link?.id) return;
     setServerError(null);
     try {
-      const updated = await linkService.updateLink(workspaceId, link.id, {
-        destination: values.destination.trim(),
+      const updated = await linkService.updateLink(link.id, {
+        destinationUrl: values.destination.trim(),
         title: values.title ? values.title.trim() : "",
+        expiresAt: toIsoUtcOrNull(values.expiresAt),
       });
       toast.success("Link saved");
       setLiveAnnouncement("Link saved");
       reset({
         destination: updated.destination ?? "",
         title: updated.title ?? "",
+        expiresAt: toDateTimeLocalValue(updated.expiresAt),
       });
       onSuccess?.();
     } catch (err) {
       if (Array.isArray(err?.fieldErrors) && err.fieldErrors.length > 0) {
+        let mapped = false;
         err.fieldErrors.forEach(({ field, message }) => {
-          if (field === "destination" || field === "title") {
+          if (field === "destinationUrl" || field === "destination") {
+            setError("destination", { type: "server", message });
+            mapped = true;
+          } else if (field === "title" || field === "expiresAt") {
             setError(field, { type: "server", message });
+            mapped = true;
           }
         });
-      } else {
-        const message = getErrorMessage(err?.code, err?.correlationId);
-        setServerError({
-          message,
-          correlationId: err?.correlationId,
-        });
+        if (mapped) return;
       }
+
+      setServerError({
+        message: getErrorMessage(err),
+        correlationId: err?.correlationId,
+      });
     }
   };
 
   const handleCancel = () => {
-    if (isDirty) {
-      if (onDiscardRequest) {
-        onDiscardRequest(() => router.push(siteConfig.routes.links));
-      } else {
-        router.push(siteConfig.routes.links);
-      }
+    if (isDirty && onDiscardRequest) {
+      onDiscardRequest(() => router.push(siteConfig.routes.links));
     } else {
       router.push(siteConfig.routes.links);
     }
   };
 
   const handleDeleteTrigger = () => {
-    if (isDirty) {
-      if (onDiscardRequest) {
-        onDiscardRequest(() => setDeleteOpen(true));
-      } else {
-        setDeleteOpen(true);
-      }
+    if (isDirty && onDiscardRequest) {
+      onDiscardRequest(() => setDeleteOpen(true));
     } else {
       setDeleteOpen(true);
     }
   };
 
-  const handleArchiveToggle = async () => {
-    if (!workspaceId || !link?.id) return;
-    setIsArchiving(true);
+  const handleStatusToggle = async () => {
+    if (!link?.id) return;
+    setIsToggling(true);
     try {
-      if (link.status === "active") {
-        await linkService.archiveLink(workspaceId, link.id);
-        toast.success("Link archived");
+      if (link.status === "ACTIVE") {
+        await linkService.disableLink(link.id);
+        toast.success("Link disabled");
       } else {
-        await linkService.restoreLink(workspaceId, link.id);
-        toast.success("Link restored");
+        await linkService.enableLink(link.id);
+        toast.success("Link enabled");
       }
-      setArchiveOpen(false);
+      setDisableOpen(false);
       onSuccess?.();
     } catch (err) {
-      const message = getErrorMessage(err?.code, err?.correlationId);
-      toast.error(message);
+      toast.error(getErrorMessage(err));
     } finally {
-      setIsArchiving(false);
+      setIsToggling(false);
     }
   };
 
   const handleDelete = async (event) => {
     event.preventDefault();
-    if (!workspaceId || !link?.id) return;
+    if (!link?.id) return;
     setIsDeleting(true);
     try {
-      await linkService.deleteLink(workspaceId, link.id);
+      await linkService.deleteLink(link.id);
       toast.success("Link deleted");
       setDeleteOpen(false);
       router.push(siteConfig.routes.links);
     } catch (err) {
-      const message = getErrorMessage(err?.code, err?.correlationId);
-      toast.error(message);
+      toast.error(getErrorMessage(err));
       setIsDeleting(false);
     }
   };
-
-  if (!canEdit) {
-    return (
-      <section aria-labelledby="view-only-heading">
-        <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
-          <div className="mb-4 flex items-center justify-between">
-            <h2
-              id="view-only-heading"
-              className="font-heading text-lg font-medium text-foreground"
-            >
-              Link details
-            </h2>
-            <span className="rounded-full bg-secondary px-2.5 py-1 text-xs text-muted-foreground">
-              You have view-only access.
-            </span>
-          </div>
-          <p className="mb-6 text-sm text-muted-foreground">
-            You have view-only access.
-          </p>
-          <dl className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Alias
-              </dt>
-              <dd className="mt-1 text-sm font-mono text-foreground break-all">
-                {link.alias}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Title
-              </dt>
-              <dd className="mt-1 text-sm text-foreground">
-                {link.title || "No title"}
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Destination URL
-              </dt>
-              <dd className="mt-1 text-sm text-foreground break-all">
-                <a
-                  href={link.destination}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  aria-label={`Open destination for ${link.alias} in a new tab`}
-                  title={link.destination}
-                  className="text-olive hover:underline inline-flex items-center gap-1 break-all"
-                >
-                  <span>{link.destination}</span>
-                  <ExternalLink
-                    aria-hidden="true"
-                    size={14}
-                    strokeWidth={1.5}
-                    className="shrink-0"
-                  />
-                </a>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Status
-              </dt>
-              <dd className="mt-1 text-sm text-foreground">
-                <StatusBadge status={link.status} />
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <>
@@ -274,7 +196,7 @@ export function EditLinkForm({
             >
               Edit link
             </h2>
-            <StatusBadge status={link.status} />
+            <StatusBadge status={link.status} isExpired={link.isExpired} />
           </div>
 
           {serverError && (
@@ -293,13 +215,13 @@ export function EditLinkForm({
 
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">
-              Alias
+              Short code
             </label>
             <div className="rounded-lg border border-border bg-secondary/30 px-3 py-2 text-sm font-mono text-muted-foreground select-all">
-              {link.alias}
+              {link.code}
             </div>
             <p className="text-xs text-muted-foreground">
-              The alias cannot be changed after creation.
+              Short codes are generated automatically and cannot be changed.
             </p>
           </div>
 
@@ -322,10 +244,7 @@ export function EditLinkForm({
               className="h-11"
             />
             {errors.destination && (
-              <p
-                id="destination-error"
-                className="text-xs text-destructive"
-              >
+              <p id="destination-error" className="text-xs text-destructive">
                 {errors.destination.message}
               </p>
             )}
@@ -341,6 +260,7 @@ export function EditLinkForm({
             <Input
               id="title"
               type="text"
+              maxLength={120}
               placeholder="Descriptive title"
               {...register("title")}
               aria-invalid={Boolean(errors.title)}
@@ -350,6 +270,45 @@ export function EditLinkForm({
             {errors.title && (
               <p id="title-error" className="text-xs text-destructive">
                 {errors.title.message}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="expiresAt"
+                className="text-sm font-medium text-foreground"
+              >
+                Expiration date &amp; time (optional)
+              </label>
+              {expiresAtValue && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setValue("expiresAt", "", {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                  className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                >
+                  <X aria-hidden="true" size={12} />
+                  <span>Clear expiry</span>
+                </button>
+              )}
+            </div>
+            <Input
+              id="expiresAt"
+              type="datetime-local"
+              {...register("expiresAt")}
+              aria-invalid={Boolean(errors.expiresAt)}
+              aria-describedby={errors.expiresAt ? "expiresAt-error" : undefined}
+              className="h-11"
+            />
+            {errors.expiresAt && (
+              <p id="expiresAt-error" className="text-xs text-destructive">
+                {errors.expiresAt.message}
               </p>
             )}
           </div>
@@ -386,77 +345,62 @@ export function EditLinkForm({
           </div>
         </form>
 
-        {(canArchive || canDelete) && (
-          <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
-            <h3 className="font-heading text-base font-medium text-foreground">
-              Actions
-            </h3>
-            <div className="flex flex-wrap items-center gap-3">
-              {canArchive && (
-                <>
-                  {link.status === "active" ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setArchiveOpen(true)}
-                      className="min-h-11 inline-flex items-center gap-2"
-                    >
-                      <Archive aria-hidden="true" size={16} strokeWidth={1.5} />
-                      Archive link
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleArchiveToggle}
-                      disabled={isArchiving}
-                      className="min-h-11 inline-flex items-center gap-2"
-                    >
-                      <RotateCcw
-                        aria-hidden="true"
-                        size={16}
-                        strokeWidth={1.5}
-                      />
-                      Restore link
-                    </Button>
-                  )}
-                </>
-              )}
+        <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
+          <h3 className="font-heading text-base font-medium text-foreground">
+            Link lifecycle
+          </h3>
+          <div className="flex flex-wrap items-center gap-3">
+            {link.status === "ACTIVE" ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDisableOpen(true)}
+                className="min-h-11 inline-flex items-center gap-2"
+              >
+                <Ban aria-hidden="true" size={16} strokeWidth={1.5} />
+                Disable link
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleStatusToggle}
+                disabled={isToggling}
+                className="min-h-11 inline-flex items-center gap-2"
+              >
+                <RotateCcw aria-hidden="true" size={16} strokeWidth={1.5} />
+                {isToggling ? "Enabling..." : "Enable link"}
+              </Button>
+            )}
 
-              {canDelete && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleDeleteTrigger}
-                  className="min-h-11 inline-flex items-center gap-2 text-destructive border-destructive/30 hover:bg-destructive/10"
-                >
-                  <Trash2 aria-hidden="true" size={16} strokeWidth={1.5} />
-                  Delete link
-                </Button>
-              )}
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleDeleteTrigger}
+              className="min-h-11 inline-flex items-center gap-2 text-destructive border-destructive/30 hover:bg-destructive/10"
+            >
+              <Trash2 aria-hidden="true" size={16} strokeWidth={1.5} />
+              Delete link
+            </Button>
           </div>
-        )}
+        </div>
       </section>
 
-      <AlertDialog open={archiveOpen} onOpenChange={setArchiveOpen}>
+      <AlertDialog open={disableOpen} onOpenChange={setDisableOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Archive link</AlertDialogTitle>
+            <AlertDialogTitle>Disable link</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to archive this link? It will stop
-              redirecting until restored.
+              Visitors using /{link.code} will receive a 404 response until you
+              re-enable it. Existing click history is preserved.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel autoFocus disabled={isArchiving}>
+            <AlertDialogCancel autoFocus disabled={isToggling}>
               Cancel
             </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isArchiving}
-              onClick={handleArchiveToggle}
-            >
-              {isArchiving ? "Archiving..." : "Archive"}
+            <AlertDialogAction disabled={isToggling} onClick={handleStatusToggle}>
+              {isToggling ? "Disabling..." : "Disable"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -467,8 +411,8 @@ export function EditLinkForm({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete link</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete {link.alias}? This action cannot
-              be undone.
+              Are you sure you want to delete /{link.code}? Its short code
+              remains permanently reserved and this cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -488,4 +432,3 @@ export function EditLinkForm({
     </>
   );
 }
-

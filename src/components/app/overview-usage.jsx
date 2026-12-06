@@ -5,21 +5,21 @@ import Link from "next/link";
 import { RefreshCw, AlertCircle } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { linkService } from "@/lib/links/linkService";
+import { getErrorMessage } from "@/lib/api/errorMessages";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function OverviewUsage({ workspaceId }) {
+export function OverviewUsage() {
   const [used, setUsed] = useState(0);
-  const [isLoading, setIsLoading] = useState(Boolean(workspaceId));
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const freePlan = siteConfig.plans?.list?.find((p) => p.id === "free");
-  const limit = freePlan?.activeLinks || 50;
+  const limit = siteConfig.linkRules.maxPerUser ?? 500;
 
   const fetchUsage = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await linkService.listLinks(workspaceId, {
+      const response = await linkService.listLinks({
         page: 1,
         pageSize: 1,
       });
@@ -30,14 +30,13 @@ export function OverviewUsage({ workspaceId }) {
     } finally {
       setIsLoading(false);
     }
-  }, [workspaceId]);
+  }, []);
 
   useEffect(() => {
     let isCurrent = true;
-    if (!workspaceId) return undefined;
 
     linkService
-      .listLinks(workspaceId, { page: 1, pageSize: 1 })
+      .listLinks({ page: 1, pageSize: 1 })
       .then((response) => {
         if (!isCurrent) return;
         const count = response?.totalCount ?? response?.items?.length ?? 0;
@@ -53,7 +52,7 @@ export function OverviewUsage({ workspaceId }) {
     return () => {
       isCurrent = false;
     };
-  }, [workspaceId]);
+  }, []);
 
   const percentage = Math.min(100, Math.round((used / limit) * 100));
   const isNearLimit = percentage >= 80;
@@ -69,11 +68,11 @@ export function OverviewUsage({ workspaceId }) {
             Link usage
           </h2>
           <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground border border-border/60">
-            Free plan
+            Free account
           </span>
         </div>
         <p className="text-xs text-muted-foreground">
-          Active links stored against your proposed plan quota.
+          Total active and disabled links saved under your account.
         </p>
 
         {isLoading ? (
@@ -101,10 +100,10 @@ export function OverviewUsage({ workspaceId }) {
               />
               <div className="flex-1">
                 <p className="font-semibold text-destructive">
-                  Failed to load quota
+                  Failed to load usage
                 </p>
                 <p className="mt-1 text-muted-foreground">
-                  {error.message || "Could not retrieve usage metrics."}
+                  {getErrorMessage(error)}
                 </p>
                 {error.correlationId && (
                   <p className="mt-1 font-mono text-xs text-muted-foreground">
@@ -150,13 +149,13 @@ export function OverviewUsage({ workspaceId }) {
 
       <div className="mt-6 pt-4 border-t border-border/60 flex items-center justify-between">
         <span className="text-xs text-muted-foreground">
-          Need more active links?
+          Manage or clean up existing links anytime.
         </span>
         <Link
-          href="/#pricing"
+          href={siteConfig.routes.links}
           className="text-xs font-medium text-olive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
         >
-          View plans
+          Manage links
         </Link>
       </div>
     </div>

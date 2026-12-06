@@ -2,14 +2,16 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
-import { Menu, X, ChevronDown, ArrowRight } from "lucide-react";
+import { Menu, X, ChevronDown, ArrowRight, LogOut } from "lucide-react";
 import { siteConfig } from "@/config/site";
+import { useAuth } from "@/lib/auth/auth-context";
 import { cn } from "@/lib/cn";
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(null);
+  const { isAuthenticated, isLoading, logout } = useAuth();
   const sheetRef = useRef(null);
   const triggerRef = useRef(null);
 
@@ -143,19 +145,41 @@ export function Navbar() {
 
         {/* Desktop right actions */}
         <div className="hidden items-center gap-3 lg:flex">
-          <Link
-            href={siteConfig.routes.login}
-            className="bg-secondary text-secondary-foreground rounded-[var(--radius-md)] px-4 py-2.5 font-sans text-base font-medium transition-colors hover:bg-[var(--sand-2)]"
-          >
-            Log in
-          </Link>
-          <Link
-            href={siteConfig.routes.signup}
-            className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-4 py-2.5 font-sans text-base font-medium shadow-[var(--shadow-btn)] transition-transform hover:-translate-y-px"
-          >
-            Get started free
-            <ArrowRight className="size-4" strokeWidth={1.5} />
-          </Link>
+          {!isLoading && isAuthenticated ? (
+            <>
+              <button
+                type="button"
+                onClick={() => logout()}
+                className="bg-secondary text-secondary-foreground inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-4 py-2.5 font-sans text-base font-medium transition-colors hover:bg-[var(--sand-2)]"
+              >
+                <LogOut className="size-4" strokeWidth={1.5} />
+                <span>Sign out</span>
+              </button>
+              <Link
+                href={siteConfig.routes.app}
+                className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-4 py-2.5 font-sans text-base font-medium shadow-[var(--shadow-btn)] transition-transform hover:-translate-y-px"
+              >
+                Dashboard
+                <ArrowRight className="size-4" strokeWidth={1.5} />
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href={siteConfig.routes.login}
+                className="bg-secondary text-secondary-foreground rounded-[var(--radius-md)] px-4 py-2.5 font-sans text-base font-medium transition-colors hover:bg-[var(--sand-2)]"
+              >
+                Log in
+              </Link>
+              <Link
+                href={siteConfig.routes.signup}
+                className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-4 py-2.5 font-sans text-base font-medium shadow-[var(--shadow-btn)] transition-transform hover:-translate-y-px"
+              >
+                Get started free
+                <ArrowRight className="size-4" strokeWidth={1.5} />
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile hamburger */}
@@ -239,21 +263,47 @@ export function Navbar() {
         </div>
 
         <div className="mt-8 flex flex-col gap-3">
-          <Link
-            href={siteConfig.routes.login}
-            onClick={closeMobile}
-            className="bg-secondary text-secondary-foreground rounded-[var(--radius-md)] px-4 py-3 text-center font-sans text-base font-medium"
-          >
-            Log in
-          </Link>
-          <Link
-            href={siteConfig.routes.signup}
-            onClick={closeMobile}
-            className="bg-primary text-primary-foreground inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-4 py-3 font-sans text-base font-medium shadow-[var(--shadow-btn)]"
-          >
-            Get started free
-            <ArrowRight className="size-4" strokeWidth={1.5} />
-          </Link>
+          {!isLoading && isAuthenticated ? (
+            <>
+              <Link
+                href={siteConfig.routes.app}
+                onClick={closeMobile}
+                className="bg-primary text-primary-foreground inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-4 py-3 font-sans text-base font-medium shadow-[var(--shadow-btn)]"
+              >
+                Dashboard
+                <ArrowRight className="size-4" strokeWidth={1.5} />
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  closeMobile();
+                }}
+                className="bg-secondary text-secondary-foreground inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-4 py-3 font-sans text-base font-medium"
+              >
+                <LogOut className="size-4" strokeWidth={1.5} />
+                <span>Sign out</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href={siteConfig.routes.login}
+                onClick={closeMobile}
+                className="bg-secondary text-secondary-foreground rounded-[var(--radius-md)] px-4 py-3 text-center font-sans text-base font-medium"
+              >
+                Log in
+              </Link>
+              <Link
+                href={siteConfig.routes.signup}
+                onClick={closeMobile}
+                className="bg-primary text-primary-foreground inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-4 py-3 font-sans text-base font-medium shadow-[var(--shadow-btn)]"
+              >
+                Get started free
+                <ArrowRight className="size-4" strokeWidth={1.5} />
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </header>

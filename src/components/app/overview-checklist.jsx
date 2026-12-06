@@ -3,13 +3,14 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { Check, ArrowRight, RefreshCw, AlertCircle } from "lucide-react";
-import { siteConfig, isFeatureEnabled } from "@/config/site";
+import { siteConfig } from "@/config/site";
 import { linkService } from "@/lib/links/linkService";
+import { getErrorMessage } from "@/lib/api/errorMessages";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function OverviewChecklist({ workspaceId }) {
+export function OverviewChecklist() {
   const [hasLinks, setHasLinks] = useState(false);
-  const [isLoading, setIsLoading] = useState(Boolean(workspaceId));
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const checklist = siteConfig.gettingStartedChecklist || [];
@@ -18,7 +19,7 @@ export function OverviewChecklist({ workspaceId }) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await linkService.listLinks(workspaceId, {
+      const response = await linkService.listLinks({
         page: 1,
         pageSize: 1,
       });
@@ -29,14 +30,13 @@ export function OverviewChecklist({ workspaceId }) {
     } finally {
       setIsLoading(false);
     }
-  }, [workspaceId]);
+  }, []);
 
   useEffect(() => {
     let isCurrent = true;
-    if (!workspaceId) return undefined;
 
     linkService
-      .listLinks(workspaceId, { page: 1, pageSize: 1 })
+      .listLinks({ page: 1, pageSize: 1 })
       .then((response) => {
         if (!isCurrent) return;
         const count = response?.totalCount ?? response?.items?.length ?? 0;
@@ -52,7 +52,7 @@ export function OverviewChecklist({ workspaceId }) {
     return () => {
       isCurrent = false;
     };
-  }, [workspaceId]);
+  }, []);
 
   return (
     <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm flex flex-col justify-between">
@@ -62,7 +62,7 @@ export function OverviewChecklist({ workspaceId }) {
             Getting started
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Complete these steps to set up your link workflow.
+            Quick actions to start managing and sharing your short links.
           </p>
         </div>
 
@@ -101,7 +101,7 @@ export function OverviewChecklist({ workspaceId }) {
                   Failed to load checklist
                 </p>
                 <p className="mt-1 text-muted-foreground">
-                  {error.message || "Could not check workspace link status."}
+                  {getErrorMessage(error)}
                 </p>
                 {error.correlationId && (
                   <p className="mt-1 font-mono text-xs text-muted-foreground">
@@ -122,8 +122,6 @@ export function OverviewChecklist({ workspaceId }) {
         ) : (
           <ul className="divide-y divide-border/60">
             {checklist.map((item) => {
-              const isShipped =
-                !item.featureFlag || isFeatureEnabled(item.featureFlag);
               const isDone = item.id === "create-link" && hasLinks;
 
               return (
@@ -132,24 +130,12 @@ export function OverviewChecklist({ workspaceId }) {
                   className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0 gap-4"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-sm text-foreground">
-                        {item.title}
-                      </span>
-                      {!isShipped && (
-                        <span className="rounded-full border border-border/60 bg-secondary/80 px-1.5 py-0.5 text-xs font-semibold text-muted-foreground uppercase">
-                          Soon
-                        </span>
-                      )}
-                    </div>
+                    <span className="font-medium text-sm text-foreground">
+                      {item.title}
+                    </span>
                     <p className="text-xs text-muted-foreground mt-0.5 truncate">
                       {item.description}
                     </p>
-                    {!isShipped && (
-                      <span className="text-xs text-muted-foreground">
-                        In development
-                      </span>
-                    )}
                   </div>
 
                   <div>
@@ -158,22 +144,18 @@ export function OverviewChecklist({ workspaceId }) {
                         <Check aria-hidden="true" size={13} strokeWidth={2} />
                         <span>Done</span>
                       </span>
-                    ) : isShipped ? (
+                    ) : (
                       <Link
                         href={item.href}
                         className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border/80 bg-secondary/60 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <span>Start</span>
+                        <span>Open</span>
                         <ArrowRight
                           aria-hidden="true"
                           size={13}
                           strokeWidth={1.5}
                         />
                       </Link>
-                    ) : (
-                      <span className="text-xs text-muted-foreground select-none">
-                        Unavailable
-                      </span>
                     )}
                   </div>
                 </li>

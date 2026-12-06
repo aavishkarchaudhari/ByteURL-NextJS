@@ -3,6 +3,25 @@ const nextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    return [
+      {
+        source: "/app/settings/workspace",
+        destination: "/app",
+        permanent: false,
+      },
+      {
+        source: "/app/settings/members",
+        destination: "/app",
+        permanent: false,
+      },
+      {
+        source: "/invite/:path*",
+        destination: "/login",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

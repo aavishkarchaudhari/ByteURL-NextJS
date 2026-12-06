@@ -19,7 +19,7 @@ export function LinksToolbar({ query, onQueryChange }) {
           onChange={(event) =>
             onQueryChange({ search: event.target.value, page: "1" })
           }
-          placeholder="Search alias, destination, or title"
+          placeholder="Search short code, destination, or title"
         />
       </label>
 
@@ -33,8 +33,8 @@ export function LinksToolbar({ query, onQueryChange }) {
           }
         >
           <option value="all">All statuses</option>
-          <option value="active">Active only</option>
-          <option value="archived">Archived only</option>
+          <option value="ACTIVE">Active only</option>
+          <option value="DISABLED">Disabled only</option>
         </select>
         <ChevronDown
           aria-hidden="true"
@@ -55,7 +55,8 @@ export function LinksToolbar({ query, onQueryChange }) {
         >
           <option value="newest">Sort: Newest</option>
           <option value="oldest">Sort: Oldest</option>
-          <option value="alias">Sort: Alias A-Z</option>
+          <option value="title">Sort: Title A-Z</option>
+          <option value="status">Sort: Status</option>
         </select>
         <ChevronDown
           aria-hidden="true"

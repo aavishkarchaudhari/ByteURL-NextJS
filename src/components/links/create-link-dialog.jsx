@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Copy, Link2, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { siteConfig } from "@/config/site";
 import { linkService } from "@/lib/links/linkService";
 import { buildShortUrl } from "@/lib/links/shortUrl";
-import { createLinkSchema, getAliasRuleStatus } from "@/lib/validation/link";
+import { createLinkSchema, toIsoUtcOrNull } from "@/lib/validation/link";
 import { getErrorMessage } from "@/lib/api/errorMessages";
 import {
   Dialog,
@@ -21,99 +21,58 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { AliasRules } from "./alias-rules";
-import { AdvancedOptions } from "./advanced-options";
 
 export function CreateLinkDialog({
   open,
   onOpenChange,
-  workspaceId,
   currentUsed = 0,
   initialDestination = "",
   onSuccess,
 }) {
   const [serverError, setServerError] = useState(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState("");
-  const [debouncedAlias, setDebouncedAlias] = useState("");
-  const debounceTimerRef = useRef(null);
-  const aliasInputRef = useRef(null);
 
-  const planLimit =
-    siteConfig.plans.list.find((plan) => plan.id === "free")?.activeLinks ?? 50;
+  const planLimit = siteConfig.linkRules.maxPerUser ?? 500;
   const isQuotaReached = currentUsed >= planLimit;
-  const showCustomAliases = Boolean(siteConfig.features?.customAliases);
 
   const {
     register,
     handleSubmit,
-    control,
     reset,
     setError,
-    setFocus,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(createLinkSchema),
     mode: "onBlur",
     defaultValues: {
       destination: initialDestination,
-      alias: "",
       title: "",
+      expiresAt: "",
     },
   });
-
-  const aliasWatch = useWatch({ control, name: "alias", defaultValue: "" }) ?? "";
 
   const [prevOpen, setPrevOpen] = useState(open);
   if (prevOpen !== open) {
     setPrevOpen(open);
     if (open) {
       setServerError(null);
-      setDebouncedAlias("");
     }
   }
 
-  // Reset form when dialog opens
   useEffect(() => {
     if (open) {
       reset({
         destination: initialDestination || "",
-        alias: "",
         title: "",
+        expiresAt: "",
       });
     }
   }, [open, initialDestination, reset]);
 
-  // Debounce live preview update by 400ms
-  useEffect(() => {
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-
-    debounceTimerRef.current = setTimeout(() => {
-      setDebouncedAlias(aliasWatch.trim());
-    }, 400);
-
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, [aliasWatch]);
-
-  // Determine if typed alias passes all format rules for the preview
-  const aliasRules = getAliasRuleStatus(debouncedAlias);
-  const isAliasValid =
-    debouncedAlias.length > 0 && aliasRules.every((r) => r.met);
-  const previewShortUrl = isAliasValid
-    ? buildShortUrl(debouncedAlias)
-    : null;
-
   const onSubmit = async (values) => {
-    if (!workspaceId) return;
     if (isQuotaReached) {
       setServerError({
-        message: `Your plan limit of ${planLimit} links is reached.`,
+        message: `You have reached the maximum of ${planLimit} links for your account.`,
       });
       return;
     }
@@ -121,19 +80,21 @@ export function CreateLinkDialog({
     setServerError(null);
 
     try {
-      const created = await linkService.createLink(workspaceId, {
-        destination: values.destination.trim(),
-        alias: values.alias ? values.alias.trim() : undefined,
+      const expiresAtIso = toIsoUtcOrNull(values.expiresAt);
+      const created = await linkService.createLink({
+        destinationUrl: values.destination.trim(),
         title: values.title ? values.title.trim() : undefined,
+        ...(expiresAtIso ? { expiresAt: expiresAtIso } : {}),
       });
 
-      const shortUrl = buildShortUrl(created.alias);
+      const shortUrl = created?.shortUrl || buildShortUrl(created);
 
       toast.success("Link created", {
+        description: shortUrl,
         action: {
           label: "Copy",
           onClick: () => {
-            navigator.clipboard.writeText(shortUrl);
+            navigator.clipboard?.writeText(shortUrl);
             toast.success("Short link copied");
           },
         },
@@ -144,26 +105,27 @@ export function CreateLinkDialog({
       onSuccess?.();
     } catch (err) {
       if (Array.isArray(err?.fieldErrors) && err.fieldErrors.length > 0) {
+        let mapped = false;
         err.fieldErrors.forEach(({ field, message }) => {
-          if (field === "destination" || field === "title" || field === "alias") {
+          if (field === "destinationUrl" || field === "destination") {
+            setError("destination", { type: "server", message });
+            mapped = true;
+          } else if (field === "title" || field === "expiresAt") {
             setError(field, { type: "server", message });
-            if (field === "alias") {
-              setFocus("alias");
-            }
+            mapped = true;
           }
         });
-      } else if (
-        err?.code === "LINK_QUOTA_REACHED" ||
-        (err?.status === 409 && String(err?.title).toLowerCase().includes("quota"))
-      ) {
+        if (mapped) return;
+      }
+
+      if (err?.code === "LINK_LIMIT_REACHED" || err?.status === 409) {
         setServerError({
-          message: `Your plan limit of ${planLimit} links is reached.`,
+          message: `You have reached the maximum of ${planLimit} links for your account.`,
           correlationId: err?.correlationId,
         });
       } else {
-        const message = getErrorMessage(err?.code, err?.correlationId);
         setServerError({
-          message,
+          message: getErrorMessage(err),
           correlationId: err?.correlationId,
         });
       }
@@ -171,12 +133,9 @@ export function CreateLinkDialog({
   };
 
   const handleOpenChange = (nextOpen) => {
-    // Prevent closing while pending submit
     if (isSubmitting) return;
     onOpenChange?.(nextOpen);
   };
-
-  const { ref: aliasFormRef, ...aliasRegisterProps } = register("alias");
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -191,12 +150,12 @@ export function CreateLinkDialog({
             Create short link
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Turn any long URL into a short, manageable link.
+            Paste any public HTTP or HTTPS URL. ByteURL assigns a unique short
+            code automatically.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-2">
-          {/* Server Error Alert */}
           {serverError && (
             <div
               role="alert"
@@ -211,7 +170,6 @@ export function CreateLinkDialog({
             </div>
           )}
 
-          {/* Destination URL Field */}
           <div className="space-y-1.5">
             <Label htmlFor="create-destination" className="text-xs font-medium">
               Destination URL <span className="text-danger-text">*</span>
@@ -240,68 +198,6 @@ export function CreateLinkDialog({
             )}
           </div>
 
-          {/* Custom Alias Field */}
-          {showCustomAliases && (
-            <div className="space-y-1.5">
-              <Label htmlFor="create-alias" className="text-xs font-medium">
-                Custom alias (optional)
-              </Label>
-              <Input
-                id="create-alias"
-                type="text"
-                autoComplete="off"
-                placeholder="my-link"
-                aria-invalid={Boolean(errors.alias)}
-                aria-describedby={
-                  errors.alias
-                    ? "create-alias-error alias-rules-hint"
-                    : "alias-rules-hint"
-                }
-                disabled={isSubmitting}
-                {...aliasRegisterProps}
-                ref={(el) => {
-                  aliasFormRef(el);
-                  aliasInputRef.current = el;
-                }}
-              />
-              {errors.alias && (
-                <p
-                  id="create-alias-error"
-                  role="alert"
-                  className="text-xs font-medium text-danger-text"
-                >
-                  {errors.alias.message}
-                </p>
-              )}
-
-              {/* Live Preview Line */}
-              <div
-                aria-live="polite"
-                className="mt-1.5 flex items-center gap-1.5 rounded-md bg-secondary/40 px-2.5 py-1.5 text-xs text-muted-foreground font-mono"
-              >
-                <Link2 size={13} className="text-olive shrink-0" />
-                <span className="truncate">
-                  {previewShortUrl ? (
-                    <span className="text-foreground font-medium">
-                      {previewShortUrl}
-                    </span>
-                  ) : (
-                    <span>
-                      {siteConfig.domains.shortDomain}/
-                      <span className="italic text-muted-foreground">
-                        generated automatically
-                      </span>
-                    </span>
-                  )}
-                </span>
-              </div>
-
-              {/* Alias Rules checklist */}
-              <AliasRules value={aliasWatch} id="alias-rules-hint" />
-            </div>
-          )}
-
-          {/* Title Field */}
           <div className="space-y-1.5">
             <Label htmlFor="create-title" className="text-xs font-medium">
               Title (optional)
@@ -311,7 +207,7 @@ export function CreateLinkDialog({
               type="text"
               autoComplete="off"
               maxLength={120}
-              placeholder="Marketing campaign link"
+              placeholder="Product launch announcement"
               aria-invalid={Boolean(errors.title)}
               aria-describedby={
                 errors.title ? "create-title-error" : undefined
@@ -330,31 +226,42 @@ export function CreateLinkDialog({
             )}
           </div>
 
-          {/* Advanced options */}
-          <AdvancedOptions />
-
-          {/* Quota reached banner */}
-          {isQuotaReached && (
-            <div className="rounded-lg border border-amber/30 bg-amber-tint p-3 text-xs flex items-center justify-between">
-              <span className="text-[var(--amber-text)] font-medium">
-                Your plan limit of {planLimit} links is reached.
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                disabled
-                className="gap-1 opacity-70"
+          <div className="space-y-1.5">
+            <Label htmlFor="create-expires" className="text-xs font-medium">
+              Expiration date &amp; time (optional)
+            </Label>
+            <Input
+              id="create-expires"
+              type="datetime-local"
+              aria-invalid={Boolean(errors.expiresAt)}
+              aria-describedby={
+                errors.expiresAt ? "create-expires-error" : "create-expires-hint"
+              }
+              disabled={isSubmitting}
+              {...register("expiresAt")}
+            />
+            {errors.expiresAt ? (
+              <p
+                id="create-expires-error"
+                role="alert"
+                className="text-xs font-medium text-danger-text"
               >
-                <span>Upgrade</span>
-                <Badge variant="secondary" className="text-xs px-1.5 py-0.5">
-                  Soon
-                </Badge>
-              </Button>
+                {errors.expiresAt.message}
+              </p>
+            ) : (
+              <p id="create-expires-hint" className="text-xs text-muted-foreground">
+                Leave blank if this link should stay active indefinitely.
+              </p>
+            )}
+          </div>
+
+          {isQuotaReached && (
+            <div className="rounded-lg border border-amber/30 bg-amber-tint p-3 text-xs text-[var(--amber-text)] font-medium">
+              You have reached your account limit of {planLimit} links. Delete an
+              unused link to create a new one.
             </div>
           )}
 
-          {/* Dialog Footer */}
           <DialogFooter className="pt-2 gap-2 sm:gap-0">
             <Button
               type="button"
@@ -381,7 +288,6 @@ export function CreateLinkDialog({
           </DialogFooter>
         </form>
 
-        {/* Live region for screen readers */}
         <div aria-live="polite" className="sr-only">
           {liveAnnouncement}
         </div>
@@ -389,4 +295,3 @@ export function CreateLinkDialog({
     </Dialog>
   );
 }
-

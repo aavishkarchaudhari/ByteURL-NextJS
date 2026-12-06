@@ -39,10 +39,10 @@ export function ForgotPasswordForm() {
       });
       setIsSubmitted(true);
     } catch (err) {
-      const message = getErrorMessage(err.code, err.correlationId);
+      const message = getErrorMessage(err);
       setServerError({
         message,
-        correlationId: err.correlationId,
+        correlationId: err?.correlationId,
       });
       document.getElementById("forgot-server-alert")?.focus();
     }

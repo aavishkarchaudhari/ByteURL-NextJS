@@ -3,18 +3,13 @@ export function getPasswordRules(password = "") {
   return [
     {
       id: "length",
-      label: "At least 8 characters",
-      met: val.length >= 8 && val.length <= 128,
+      label: "At least 10 characters",
+      met: val.length >= 10,
     },
     {
-      id: "letter",
-      label: "At least one letter",
-      met: /[a-zA-Z]/.test(val),
-    },
-    {
-      id: "number",
-      label: "At least one number",
-      met: /[0-9]/.test(val),
+      id: "maxLength",
+      label: "128 characters or fewer",
+      met: val.length > 0 && val.length <= 128,
     },
   ];
 }
@@ -23,4 +18,3 @@ export function isPasswordValid(password = "") {
   const rules = getPasswordRules(password);
   return rules.every((rule) => rule.met);
 }
-

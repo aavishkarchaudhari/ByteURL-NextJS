@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { siteConfig } from "@/config/site";
-import { signup } from "@/lib/auth/authService";
+import { useAuth } from "@/lib/auth/auth-context";
 import { getSafeRedirect } from "@/lib/auth/safeRedirect";
 import { getErrorMessage } from "@/lib/api/errorMessages";
 import { signupSchema } from "@/lib/validation/signup";
@@ -21,11 +21,26 @@ import { Checkbox } from "@/components/ui/checkbox";
 export function SignupForm({ initialUrl = "" }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { signup, isAuthenticated, isLoading } = useAuth();
   const [serverError, setServerError] = useState(null);
 
-  const urlParam = initialUrl || (searchParams ? searchParams.get("url") : "") || "";
+  const urlParam =
+    initialUrl || (searchParams ? searchParams.get("url") : "") || "";
   const nextParam = searchParams ? searchParams.get("next") : null;
   const safeNext = getSafeRedirect(nextParam, siteConfig.routes.links);
+
+  useEffect(() => {
+    if (isLoading || !isAuthenticated) return;
+    const validHeroUrl = getValidatedHeroUrl(urlParam);
+    if (validHeroUrl) {
+      const params = new URLSearchParams();
+      params.set("create", "1");
+      params.set("url", validHeroUrl);
+      router.replace(`${siteConfig.routes.links}?${params.toString()}`);
+    } else {
+      router.replace(safeNext);
+    }
+  }, [isLoading, isAuthenticated, urlParam, safeNext, router]);
 
   const {
     register,
@@ -37,7 +52,6 @@ export function SignupForm({ initialUrl = "" }) {
     resolver: zodResolver(signupSchema),
     mode: "onBlur",
     defaultValues: {
-      name: "",
       email: "",
       password: "",
       terms: false,
@@ -55,7 +69,6 @@ export function SignupForm({ initialUrl = "" }) {
 
     try {
       await signup({
-        name: data.name.trim(),
         email: data.email.trim(),
         password: data.password,
       });
@@ -70,36 +83,31 @@ export function SignupForm({ initialUrl = "" }) {
         router.push(safeNext);
       }
     } catch (err) {
-      if (
-        err.status === 409 ||
-        err.code === "SIGNUP_EMAIL_TAKEN" ||
-        err.code === "AUTH_EMAIL_EXISTS"
-      ) {
-        setError("email", {
-          type: "server",
-          message: "This email is already registered.",
+      if (err?.isExistingAccountConflict) {
+        setServerError({
+          message:
+            "An account with this email may already exist. Please log in with your password or reset it.",
+          correlationId: err.correlationId,
         });
+        document.getElementById("signup-server-alert")?.focus();
         return;
       }
 
-      if (err.fieldErrors && Array.isArray(err.fieldErrors)) {
+      if (err?.fieldErrors && Array.isArray(err.fieldErrors) && err.fieldErrors.length > 0) {
+        let mappedAny = false;
         err.fieldErrors.forEach(({ field, message }) => {
-          if (
-            field === "name" ||
-            field === "email" ||
-            field === "password" ||
-            field === "terms"
-          ) {
+          if (field === "email" || field === "password" || field === "terms") {
             setError(field, { type: "server", message });
+            mappedAny = true;
           }
         });
-        return;
+        if (mappedAny) return;
       }
 
-      const message = getErrorMessage(err.code, err.correlationId);
+      const message = getErrorMessage(err);
       setServerError({
         message,
-        correlationId: err.correlationId,
+        correlationId: err?.correlationId,
       });
       document.getElementById("signup-server-alert")?.focus();
     }
@@ -112,11 +120,10 @@ export function SignupForm({ initialUrl = "" }) {
           Create your account
         </h1>
         <p className="text-sm text-[var(--text-secondary)]">
-          Get started with free short links and click metrics.
+          Start shortening links and tracking clicks immediately.
         </p>
       </div>
 
-      {/* Hero URL handoff card */}
       <HeroUrlCard url={urlParam} />
 
       {serverError && (
@@ -130,15 +137,6 @@ export function SignupForm({ initialUrl = "" }) {
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-        <FormField
-          id="signup-name"
-          label="Full name"
-          autoComplete="name"
-          placeholder="Jane Doe"
-          error={errors.name?.message}
-          {...register("name")}
-        />
-
         <FormField
           id="signup-email"
           label="Email address"
@@ -178,7 +176,21 @@ export function SignupForm({ initialUrl = "" }) {
                   htmlFor="signup-terms"
                   className="text-xs text-[var(--text-secondary)] font-normal cursor-pointer leading-relaxed select-none"
                 >
-                  I agree to the terms of service and privacy policy.
+                  I agree to the{" "}
+                  <Link
+                    href="/terms"
+                    className="font-medium text-olive hover:underline"
+                  >
+                    terms of service
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/privacy"
+                    className="font-medium text-olive hover:underline"
+                  >
+                    privacy policy
+                  </Link>
+                  .
                 </label>
                 {errors.terms && (
                   <p

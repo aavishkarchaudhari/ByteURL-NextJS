@@ -1,27 +1,14 @@
-/**
- * Auth service - the ONLY module pages and components call for auth actions.
- *
- * Token storage strategy is NOT decided. All token handling is isolated here
- * so that the decision can be made in one place without touching UI code.
- *
- * When NEXT_PUBLIC_API_MODE=mock, this module delegates to mockAuthAdapter.
- * When NEXT_PUBLIC_API_MODE=live, the apiFetch path is used (not yet implemented;
- * endpoint paths and request shapes are NOT final and must come from the OpenAPI spec).
- *
- * NOTE: The live adapter paths and request/response shapes are ASSUMED and
- * marked as "assumed, to be replaced by the OpenAPI spec" per Memory.md.
- */
-
 import { siteConfig } from "@/config/site";
-import { ApiError, NetworkError } from "../api/problem";
+import { apiFetch, ApiError, NetworkError } from "../api/client-exports";
+import {
+  clearStoredSession,
+  getStoredSession,
+  setStoredSession,
+  updateStoredUser,
+} from "./sessionStore";
 
 const IS_MOCK = siteConfig.api.mode === "mock";
 
-/**
- * Lazy-load the mock adapter so it is tree-shakable in production builds.
- * The dynamic import is conditional on IS_MOCK so bundlers can eliminate
- * the mock module when the mode is not "mock".
- */
 async function getMockAdapter() {
   if (!IS_MOCK) {
     throw new Error("Mock adapter is not available in live mode.");
@@ -29,83 +16,104 @@ async function getMockAdapter() {
   return import("./mockAuthAdapter");
 }
 
-// ---------------------------------------------------------------------------
-// Token storage (deferred)
-// ---------------------------------------------------------------------------
+function saveTokenResponse(data, user = null) {
+  const expiresInMs = (Number(data?.expiresIn) || 900) * 1000;
+  return setStoredSession({
+    accessToken: data.accessToken,
+    refreshToken: data.refreshToken,
+    expiresAt: Date.now() + expiresInMs,
+    user,
+  });
+}
 
-/**
- * Store auth tokens.
- * TOKEN STORAGE IS NOT DECIDED.
- * This function is a no-op placeholder. Replace its body once the storage
- * strategy (httpOnly cookie, in-memory, etc.) is agreed upon.
- *
- * @param {{ accessToken: string }} _tokens
- */
-function storeTokens(_tokens) {
-  // Intentionally empty - storage strategy TBD.
+export async function fetchCurrentUser() {
+  if (IS_MOCK) {
+    const adapter = await getMockAdapter();
+    const session = await adapter.mockGetSession();
+    return session?.user ?? null;
+  }
+
+  const user = await apiFetch("/api/v1/me", { method: "GET", auth: true });
+  updateStoredUser(user);
+  return user;
 }
 
 /**
- * Clear stored auth tokens on logout or auth failure.
- * TOKEN STORAGE IS NOT DECIDED. Replace once strategy is agreed.
- */
-function clearTokens() {
-  // Intentionally empty - storage strategy TBD.
-}
-
-// ---------------------------------------------------------------------------
-// Public auth methods
-// ---------------------------------------------------------------------------
-
-/**
- * Log in with email and password.
+ * Log in with email and password, store JWT + refresh tokens, and hydrate /api/v1/me.
  *
  * @param {{ email: string; password: string }} credentials
- * @returns {Promise<void>}
- * @throws {ApiError | NetworkError}
  */
 export async function login({ email, password }) {
   if (IS_MOCK) {
     const adapter = await getMockAdapter();
     const result = await adapter.mockLogin({ email, password });
-    storeTokens(result);
     return result.session;
   }
 
-  // Live path - NOT IMPLEMENTED. Endpoint path and request/response shapes
-  // are assumed and must be replaced by the OpenAPI spec.
-  throw new Error(
-    "Live auth is not implemented yet. Set NEXT_PUBLIC_API_MODE=mock."
-  );
+  const tokens = await apiFetch("/api/v1/auth/login", {
+    method: "POST",
+    body: {
+      email: email.trim(),
+      password,
+    },
+  });
+
+  saveTokenResponse(tokens);
+
+  try {
+    const user = await fetchCurrentUser();
+    return { ...getStoredSession(), user };
+  } catch (error) {
+    // Tokens succeeded even if /me transiently failed; keep session or fallback user.
+    const fallbackUser = { id: null, email: email.trim(), status: "ACTIVE" };
+    updateStoredUser(fallbackUser);
+    if (error?.status === 401) {
+      clearStoredSession();
+      throw error;
+    }
+    return { ...getStoredSession(), user: fallbackUser };
+  }
 }
 
 /**
- * Sign up with name, email, and password.
+ * Register a new account (activates immediately on the backend) and log in.
  *
- * @param {{ name: string; email: string; password: string }} data
- * @returns {Promise<void>}
- * @throws {ApiError | NetworkError}
+ * @param {{ email: string; password: string }} data
  */
-export async function signup({ name, email, password }) {
+export async function signup({ email, password }) {
   if (IS_MOCK) {
     const adapter = await getMockAdapter();
-    await adapter.mockSignup({ name, email, password });
-    return;
+    await adapter.mockSignup({
+      name: email.split("@")[0],
+      email,
+      password,
+    });
+    return adapter.mockGetSession();
   }
 
-  // Live path - NOT IMPLEMENTED.
-  throw new Error(
-    "Live auth is not implemented yet. Set NEXT_PUBLIC_API_MODE=mock."
-  );
+  const normalizedEmail = email.trim();
+  await apiFetch("/api/v1/auth/register", {
+    method: "POST",
+    body: {
+      email: normalizedEmail,
+      password,
+    },
+  });
+
+  try {
+    return await login({ email: normalizedEmail, password });
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      err.isExistingAccountConflict = true;
+    }
+    throw err;
+  }
 }
 
 /**
- * Request a password-reset email.
- * Does NOT reveal whether the email exists in the system.
+ * Request a password-reset email. Always returns generic acceptance if request is valid.
  *
  * @param {{ email: string }} data
- * @returns {Promise<void>}
- * @throws {ApiError | NetworkError}
  */
 export async function requestPasswordReset({ email }) {
   if (IS_MOCK) {
@@ -114,18 +122,16 @@ export async function requestPasswordReset({ email }) {
     return;
   }
 
-  // Live path - NOT IMPLEMENTED.
-  throw new Error(
-    "Live auth is not implemented yet. Set NEXT_PUBLIC_API_MODE=mock."
-  );
+  await apiFetch("/api/v1/auth/forgot-password", {
+    method: "POST",
+    body: { email: email.trim() },
+  });
 }
 
 /**
- * Complete a password reset using the token from the reset-password email.
+ * Reset password with the emailed reset token.
  *
  * @param {{ token: string; newPassword: string }} data
- * @returns {Promise<void>}
- * @throws {ApiError | NetworkError}
  */
 export async function resetPassword({ token, newPassword }) {
   if (IS_MOCK) {
@@ -134,75 +140,62 @@ export async function resetPassword({ token, newPassword }) {
     return;
   }
 
-  // Live path - NOT IMPLEMENTED.
-  throw new Error(
-    "Live auth is not implemented yet. Set NEXT_PUBLIC_API_MODE=mock."
-  );
+  await apiFetch("/api/v1/auth/reset-password", {
+    method: "POST",
+    body: { token, newPassword },
+  });
 }
 
 /**
- * Log out the current user.
- * Clears tokens from storage (storage strategy TBD).
- *
- * @returns {void}
+ * Revoke the current refresh token family and clear local session state.
  */
-export function logout() {
-  clearTokens();
-  if (IS_MOCK) {
-    return getMockAdapter().then((adapter) => adapter.mockLogout());
-  }
-  return Promise.resolve();
-}
-
-/**
- * Update the user display name in the session.
- *
- * @param {{ name: string }} data
- * @returns {Promise<{ user: { id: string; name: string; email: string } }>}
- * @throws {ApiError | NetworkError}
- */
-export async function updateProfile({ name }) {
+export async function logout() {
   if (IS_MOCK) {
     const adapter = await getMockAdapter();
-    return adapter.mockUpdateProfile({ name });
+    return adapter.mockLogout();
   }
 
-  // Live path - NOT IMPLEMENTED.
-  throw new Error(
-    "Live auth is not implemented yet. Set NEXT_PUBLIC_API_MODE=mock."
-  );
+  const session = getStoredSession();
+  try {
+    if (session?.refreshToken) {
+      await apiFetch("/api/v1/auth/logout", {
+        method: "POST",
+        body: { refreshToken: session.refreshToken },
+        timeout: 8_000,
+      });
+    }
+  } catch {
+    // Clear client session even if server revoke request fails or times out.
+  } finally {
+    clearStoredSession();
+  }
 }
 
 /**
- * Change the user password.
- *
- * @param {{ currentPassword: string; newPassword: string }} data
- * @returns {Promise<void>}
- * @throws {ApiError | NetworkError}
+ * Revoke all refresh tokens across all devices for the authenticated user.
  */
-export async function changePassword({ currentPassword, newPassword }) {
+export async function logoutAll() {
   if (IS_MOCK) {
     const adapter = await getMockAdapter();
-    return adapter.mockChangePassword({ currentPassword, newPassword });
+    return adapter.mockLogout();
   }
 
-  // Live path - NOT IMPLEMENTED.
-  throw new Error(
-    "Live auth is not implemented yet. Set NEXT_PUBLIC_API_MODE=mock."
-  );
+  try {
+    await apiFetch("/api/v1/auth/logout-all", {
+      method: "POST",
+      auth: true,
+    });
+  } finally {
+    clearStoredSession();
+  }
 }
 
-/**
- * Get the session DTO used by protected routes and shell UI.
- * Session storage is still undecided, so live mode returns null until the
- * future storage adapter is implemented.
- */
 export async function getSession() {
   if (IS_MOCK) {
     const adapter = await getMockAdapter();
     return adapter.mockGetSession();
   }
-  return null;
+  return getStoredSession();
 }
 
 export { ApiError, NetworkError };

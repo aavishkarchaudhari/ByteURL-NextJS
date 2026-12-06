@@ -5,20 +5,21 @@ import Link from "next/link";
 import { ChevronRight, Plus, RefreshCw, AlertCircle } from "lucide-react";
 import { linkService } from "@/lib/links/linkService";
 import { buildShortUrl } from "@/lib/links/shortUrl";
+import { getErrorMessage } from "@/lib/api/errorMessages";
 import { CopyButton } from "@/components/links/copy-button";
 import { StatusBadge } from "@/components/links/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function OverviewRecentLinks({ workspaceId }) {
+export function OverviewRecentLinks() {
   const [links, setLinks] = useState([]);
-  const [isLoading, setIsLoading] = useState(Boolean(workspaceId));
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const fetchRecentLinks = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await linkService.listLinks(workspaceId, {
+      const response = await linkService.listLinks({
         page: 1,
         pageSize: 5,
         sort: "newest",
@@ -29,14 +30,13 @@ export function OverviewRecentLinks({ workspaceId }) {
     } finally {
       setIsLoading(false);
     }
-  }, [workspaceId]);
+  }, []);
 
   useEffect(() => {
     let isCurrent = true;
-    if (!workspaceId) return undefined;
 
     linkService
-      .listLinks(workspaceId, {
+      .listLinks({
         page: 1,
         pageSize: 5,
         sort: "newest",
@@ -55,7 +55,7 @@ export function OverviewRecentLinks({ workspaceId }) {
     return () => {
       isCurrent = false;
     };
-  }, [workspaceId]);
+  }, []);
 
   return (
     <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
@@ -65,7 +65,7 @@ export function OverviewRecentLinks({ workspaceId }) {
             Recent links
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Your newest active and archived links.
+            Your newest short links and click analytics shortcuts.
           </p>
         </div>
 
@@ -113,8 +113,7 @@ export function OverviewRecentLinks({ workspaceId }) {
                 Failed to load recent links
               </p>
               <p className="mt-1 text-muted-foreground">
-                {error.message ||
-                  "An unexpected error occurred while fetching your links."}
+                {getErrorMessage(error)}
               </p>
               {error.correlationId && (
                 <p className="mt-1 font-mono text-xs text-muted-foreground">
@@ -151,38 +150,46 @@ export function OverviewRecentLinks({ workspaceId }) {
         </div>
       ) : (
         <ul className="divide-y divide-border/60">
-          {links.map((link) => (
-            <li
-              key={link.id}
-              className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
+          {links.map((link) => {
+            const shortUrl = buildShortUrl(link);
+            return (
+              <li
+                key={link.id}
+                className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Link
+                      href={`/app/links/${link.id}`}
+                      className="font-mono text-xs font-medium text-foreground hover:text-olive hover:underline truncate"
+                    >
+                      {shortUrl}
+                    </Link>
+                    <StatusBadge status={link.status} isExpired={link.isExpired} />
+                  </div>
+                  <p className="mt-0.5 truncate font-sans text-xs text-muted-foreground">
+                    {link.title ? `${link.title} · ` : ""}
+                    {link.destination}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <CopyButton link={link} />
                   <Link
                     href={`/app/links/${link.id}`}
-                    className="font-mono text-xs font-medium text-foreground hover:text-olive hover:underline truncate"
+                    aria-label={`View details for ${link.alias}`}
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {buildShortUrl(link.alias)}
+                    <ChevronRight
+                      aria-hidden="true"
+                      size={16}
+                      strokeWidth={1.5}
+                    />
                   </Link>
-                  <StatusBadge status={link.status} />
                 </div>
-                <p className="mt-0.5 truncate font-sans text-xs text-muted-foreground">
-                  {link.destination}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-1 shrink-0">
-                <CopyButton alias={link.alias} />
-                <Link
-                  href={`/app/links/${link.id}`}
-                  aria-label={`View details for ${link.alias}`}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <ChevronRight aria-hidden="true" size={16} strokeWidth={1.5} />
-                </Link>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

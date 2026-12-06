@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Clipboard, Loader2 } from "lucide-react";
 import { siteConfig } from "@/config/site";
+import { useAuth } from "@/lib/auth/auth-context";
 import { validateUrl } from "@/lib/shorten/validateUrl";
 import { cn } from "@/lib/cn";
 
@@ -37,6 +38,7 @@ export function ShortenBar({
   const [isPending, setIsPending] = useState(false);
   const inputRef = useRef(null);
   const router = useRouter();
+  const { isAuthenticated } = useAuth();
 
   const hasClipboard = useSyncExternalStore(
     emptySubscribe,
@@ -110,8 +112,12 @@ export function ShortenBar({
 
     const params = new URLSearchParams();
     params.set("url", result.url);
-    const target = `${siteConfig.routes.signup}?${params.toString()}`;
-    router.push(target);
+    if (isAuthenticated) {
+      params.set("create", "1");
+      router.push(`${siteConfig.routes.links}?${params.toString()}`);
+      return;
+    }
+    router.push(`${siteConfig.routes.signup}?${params.toString()}`);
   }
 
   return (

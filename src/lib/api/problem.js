@@ -1,25 +1,29 @@
 /**
  * RFC 9457 Problem Details parser.
- * Produces ApiError from valid problem+json responses,
- * and NetworkError for non-JSON or network failures.
+ * Produces ApiError from HTTP error responses and NetworkError for network/timeout failures.
  */
 
-/**
- * Error thrown when the API returns a non-2xx response.
- * Shape matches RFC 9457 with ByteURL extensions.
- */
 export class ApiError extends Error {
   /**
    * @param {object} params
-   * @param {number} params.status - HTTP status code.
-   * @param {string} params.title - Short, human-readable summary.
-   * @param {string} [params.detail] - Human-readable explanation.
-   * @param {string} [params.code] - Machine-readable error code (stable).
-   * @param {string} [params.correlationId] - Request correlation ID for support.
-   * @param {Array<{field: string, message: string}>} [params.fieldErrors] - Per-field validation errors.
+   * @param {number} params.status
+   * @param {string} params.title
+   * @param {string | null} [params.detail]
+   * @param {string | null} [params.code]
+   * @param {string | null} [params.correlationId]
+   * @param {Array<{ field: string; message: string }>} [params.fieldErrors]
+   * @param {number | null} [params.retryAfterSeconds]
    */
-  constructor({ status, title, detail, code, correlationId, fieldErrors }) {
-    super(title);
+  constructor({
+    status,
+    title,
+    detail,
+    code,
+    correlationId,
+    fieldErrors,
+    retryAfterSeconds,
+  }) {
+    super(detail || title);
     this.name = "ApiError";
     this.status = status;
     this.title = title;
@@ -27,24 +31,27 @@ export class ApiError extends Error {
     this.code = code ?? null;
     this.correlationId = correlationId ?? null;
     this.fieldErrors = fieldErrors ?? [];
+    this.retryAfterSeconds = retryAfterSeconds ?? null;
   }
 }
 
-/**
- * Error thrown for network-level failures (offline, DNS, timeout).
- * Distinguished from ApiError so callers can show a different message.
- */
 export class NetworkError extends Error {
-  constructor(cause) {
-    super("Network error");
+  constructor(cause, isTimeout = false) {
+    super(isTimeout ? "Request timed out" : "Network error");
     this.name = "NetworkError";
     this.cause = cause;
+    this.isTimeout = Boolean(isTimeout);
   }
+}
+
+function parseRetryAfter(headerValue) {
+  if (!headerValue) return null;
+  const seconds = Number.parseInt(headerValue, 10);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
 /**
  * Parse a non-OK Response into an ApiError.
- * Falls back gracefully when the body is not application/problem+json.
  *
  * @param {Response} response
  * @returns {Promise<ApiError>}
@@ -55,6 +62,9 @@ export async function parseApiError(response) {
     response.headers.get("X-Correlation-Id") ??
     response.headers.get("X-Request-Id") ??
     null;
+  const retryAfterSeconds = parseRetryAfter(
+    response.headers.get("Retry-After")
+  );
 
   if (
     contentType.includes("application/problem+json") ||
@@ -69,9 +79,10 @@ export async function parseApiError(response) {
         code: body.code ?? null,
         correlationId: body.correlationId ?? correlationId,
         fieldErrors: Array.isArray(body.fieldErrors) ? body.fieldErrors : [],
+        retryAfterSeconds,
       });
     } catch {
-      // Body parse failed; fall through to generic error below.
+      // Body parse failed; fall through to generic status error.
     }
   }
 
@@ -79,22 +90,22 @@ export async function parseApiError(response) {
     status: response.status,
     title: httpStatusTitle(response.status),
     correlationId,
+    retryAfterSeconds,
   });
 }
 
-/**
- * Wrap an AbortError or TypeError (network failure) as a NetworkError,
- * or re-throw if it is already an ApiError.
- *
- * @param {unknown} error
- * @returns {ApiError | NetworkError}
- */
 export function wrapFetchError(error) {
-  if (error instanceof ApiError) return error;
-  return new NetworkError(error);
+  if (error instanceof ApiError || error instanceof NetworkError) {
+    return error;
+  }
+  const isTimeout =
+    error &&
+    typeof error === "object" &&
+    "name" in error &&
+    error.name === "AbortError";
+  return new NetworkError(error, isTimeout);
 }
 
-/** Returns a short human title for common HTTP status codes. */
 function httpStatusTitle(status) {
   const titles = {
     400: "Bad Request",
@@ -102,6 +113,7 @@ function httpStatusTitle(status) {
     403: "Forbidden",
     404: "Not Found",
     409: "Conflict",
+    410: "Gone",
     422: "Unprocessable Entity",
     429: "Too Many Requests",
     500: "Internal Server Error",

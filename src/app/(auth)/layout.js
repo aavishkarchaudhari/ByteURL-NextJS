@@ -2,7 +2,7 @@ import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { DemoBanner } from "@/components/layout/demo-banner";
 import { buildShortUrl } from "@/lib/links/shortUrl";
-import { Link2, ArrowUpRight, ShieldCheck, Zap } from "lucide-react";
+import { Link2, ShieldCheck } from "lucide-react";
 
 export const metadata = {
   robots: {
@@ -74,10 +74,10 @@ export default function AuthLayout({ children }) {
               </div>
               <div className="rounded-lg bg-secondary/40 p-2.5">
                 <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                  Unique visitors
+                  Retention
                 </span>
                 <p className="font-heading text-lg font-bold text-foreground tabular-nums mt-0.5">
-                  980
+                  365 days
                 </p>
               </div>
             </div>
@@ -86,9 +86,9 @@ export default function AuthLayout({ children }) {
           <div className="rounded-2xl border border-border/80 bg-card/70 p-4 shadow-2xs backdrop-blur-sm flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs text-foreground font-medium">
               <ShieldCheck size={16} className="text-olive" strokeWidth={1.5} />
-              <span>Link safety verified</span>
+              <span>Privacy-first redirects</span>
             </div>
-            <span className="text-xs font-mono text-muted-foreground">0.0ms delay</span>
+            <span className="text-xs font-mono text-muted-foreground">0 raw IPs stored</span>
           </div>
         </div>
       </div>

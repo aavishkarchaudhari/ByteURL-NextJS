@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { siteConfig } from "@/config/site";
-import { login } from "@/lib/auth/authService";
+import { useAuth } from "@/lib/auth/auth-context";
 import { getSafeRedirect } from "@/lib/auth/safeRedirect";
 import { getErrorMessage } from "@/lib/api/errorMessages";
 import { loginSchema } from "@/lib/validation/login";
@@ -18,10 +18,17 @@ import { FormAlert } from "./form-alert";
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { login, isAuthenticated, isLoading } = useAuth();
   const [serverError, setServerError] = useState(null);
 
   const nextParam = searchParams ? searchParams.get("next") : null;
   const safeNext = getSafeRedirect(nextParam, siteConfig.routes.appHome);
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.replace(safeNext);
+    }
+  }, [isLoading, isAuthenticated, safeNext, router]);
 
   const {
     register,
@@ -47,27 +54,30 @@ export function LoginForm() {
       });
       router.push(safeNext);
     } catch (err) {
-      if (err.status === 401 || err.code === "AUTH_INVALID_CREDENTIALS") {
+      if (err?.status === 401 || err?.code === "AUTH_INVALID_CREDENTIALS") {
         setServerError({
           message: "Email or password is incorrect.",
+          correlationId: err?.correlationId,
         });
         document.getElementById("login-server-alert")?.focus();
         return;
       }
 
-      if (err.fieldErrors && Array.isArray(err.fieldErrors)) {
+      if (err?.fieldErrors && Array.isArray(err.fieldErrors) && err.fieldErrors.length > 0) {
+        let mappedAny = false;
         err.fieldErrors.forEach(({ field, message }) => {
           if (field === "email" || field === "password") {
             setError(field, { type: "server", message });
+            mappedAny = true;
           }
         });
-        return;
+        if (mappedAny) return;
       }
 
-      const message = getErrorMessage(err.code, err.correlationId);
+      const message = getErrorMessage(err);
       setServerError({
         message,
-        correlationId: err.correlationId,
+        correlationId: err?.correlationId,
       });
       document.getElementById("login-server-alert")?.focus();
     }

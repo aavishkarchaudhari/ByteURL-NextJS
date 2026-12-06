@@ -130,26 +130,32 @@ export function ResetPasswordForm({ token }) {
       setIsSuccess(true);
     } catch (err) {
       if (
-        err.code === "RESET_TOKEN_EXPIRED" ||
-        err.code === "RESET_TOKEN_INVALID"
+        err?.code === "AUTH_RESET_TOKEN_INVALID" ||
+        err?.code === "RESET_TOKEN_EXPIRED" ||
+        err?.code === "RESET_TOKEN_INVALID"
       ) {
         setIsExpiredOrInvalid(true);
         return;
       }
 
-      if (err.fieldErrors && Array.isArray(err.fieldErrors)) {
+      if (err?.fieldErrors && Array.isArray(err.fieldErrors) && err.fieldErrors.length > 0) {
+        let mappedAny = false;
         err.fieldErrors.forEach(({ field, message }) => {
-          if (field === "password" || field === "confirmPassword") {
-            setError(field, { type: "server", message });
+          if (field === "newPassword" || field === "password") {
+            setError("password", { type: "server", message });
+            mappedAny = true;
+          } else if (field === "confirmPassword") {
+            setError("confirmPassword", { type: "server", message });
+            mappedAny = true;
           }
         });
-        return;
+        if (mappedAny) return;
       }
 
-      const message = getErrorMessage(err.code, err.correlationId);
+      const message = getErrorMessage(err);
       setServerError({
         message,
-        correlationId: err.correlationId,
+        correlationId: err?.correlationId,
       });
       document.getElementById("reset-server-alert")?.focus();
     }
