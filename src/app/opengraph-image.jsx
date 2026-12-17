@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { siteConfig } from "@/config/site";
+import { getShortDisplayHost } from "@/lib/links/shortUrl";
 
 export const alt = `${siteConfig.brand.name} - ${siteConfig.brand.tagline}`;
 export const size = {
@@ -91,7 +92,7 @@ export default function Image() {
             color: "#6B6A65",
           }}
         >
-          <span>{siteConfig.domains.shortDomain}</span>
+          <span>{getShortDisplayHost()}</span>
           <span>Safe - Smart Links</span>
         </div>
       </div>

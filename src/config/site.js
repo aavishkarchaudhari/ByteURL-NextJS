@@ -303,8 +303,8 @@ export const siteConfig = {
     {
       id: "backend-redirects",
       icon: "Server",
-      title: "Backend-first redirects",
-      text: "Redirects are served directly by the backend with Redis and in-memory caching, separate from the dashboard.",
+      title: "Backend-authoritative redirects",
+      text: "Short links resolve on your ByteURL domain while the Spring Boot backend owns validation, Redis caching, and analytics.",
       status: "live",
     },
     {

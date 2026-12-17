@@ -22,6 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 import { siteConfig, isFeatureEnabled } from "@/config/site";
+import { getShortDisplayHost } from "@/lib/links/shortUrl";
 import { cn } from "@/lib/cn";
 import { SectionHeader } from "@/components/layout/section";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -374,7 +375,7 @@ export function FeatureTabs() {
 }
 
 function TabPreview({ previewKey }) {
-  const shortDomain = siteConfig.domains.shortDomain;
+  const shortDomain = getShortDisplayHost();
 
   switch (previewKey) {
     case "analytics":

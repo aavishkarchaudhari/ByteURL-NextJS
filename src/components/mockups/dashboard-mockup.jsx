@@ -2,12 +2,12 @@
 
 import { useRef } from "react";
 import { motion, useScroll, useTransform, useReducedMotion } from "motion/react";
-import { siteConfig } from "@/config/site";
+import { getShortDisplayHost } from "@/lib/links/shortUrl";
 
 export function DashboardMockup() {
   const containerRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
-  const shortDomain = siteConfig.domains.shortDomain;
+  const shortDomain = getShortDisplayHost();
 
   const { scrollYProgress } = useScroll({
     target: containerRef,

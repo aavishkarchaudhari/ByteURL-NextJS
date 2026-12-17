@@ -25,7 +25,7 @@ function normalizeLink(raw) {
     id: raw.id,
     code,
     alias: code,
-    shortUrl: raw.shortUrl || buildShortUrl(code),
+    shortUrl: buildShortUrl(code),
     destinationUrl,
     destination: destinationUrl,
     title: raw.title ?? "",
