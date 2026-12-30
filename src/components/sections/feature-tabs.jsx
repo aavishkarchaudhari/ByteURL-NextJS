@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   BarChart2,
   Sliders,
@@ -20,6 +21,8 @@ import {
   Lock,
   Clock,
   Zap,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { siteConfig, isFeatureEnabled } from "@/config/site";
 import { getShortDisplayHost } from "@/lib/links/shortUrl";
@@ -27,12 +30,10 @@ import { cn } from "@/lib/cn";
 import { SectionHeader } from "@/components/layout/section";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { groupShipStatus } from "@/lib/groupShipStatus";
 import { Reveal } from "@/components/layout/reveal";
 
-const AUTO_ADVANCE_MS = 6000;
-const TICK_INTERVAL_MS = 50;
+const AUTO_ADVANCE_MS = 4500;
 
 const ICON_MAP = {
   BarChart2,
@@ -66,28 +67,30 @@ export function FeatureTabs() {
   const tabs = TABS;
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  const [activeTab, setActiveTab] = useState(tabs[0]?.id ?? "analytics");
-  const [progress, setProgress] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const [cycleKey, setCycleKey] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-  const [isPermanentlyStopped, setIsPermanentlyStopped] = useState(false);
   const [isManuallyPaused, setIsManuallyPaused] = useState(false);
   const [isInViewport, setIsInViewport] = useState(false);
   const [isDocumentVisible, setIsDocumentVisible] = useState(true);
 
   const containerRef = useRef(null);
+  const tabScrollRef = useRef(null);
+  const activeTabObj = tabs[activeIndex] ?? tabs[0];
+  const activeTab = activeTabObj?.id ?? "analytics";
 
-  // IntersectionObserver to only run auto-advance when in viewport
+  // IntersectionObserver to run auto-advance whenever section is visible
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
-        setIsInViewport(entry.isIntersecting);
+        setIsInViewport(entries[0].isIntersecting);
       },
-      { threshold: 0.2 }
+      { threshold: 0.08 }
     );
     observer.observe(el);
 
@@ -104,62 +107,61 @@ export function FeatureTabs() {
       document.removeEventListener("visibilitychange", onVisibilityChange);
   }, []);
 
-  // Auto-advance timer
+  // Keep the active tab scrolled horizontally inside the tab strip on mobile
   useEffect(() => {
-    if (
-      prefersReducedMotion ||
-      isPermanentlyStopped ||
-      isManuallyPaused ||
-      isHovered ||
-      isFocused ||
-      !isInViewport ||
-      !isDocumentVisible ||
-      tabs.length <= 1
-    ) {
-      return;
-    }
+    const scroller = tabScrollRef.current;
+    const activeEl = scroller?.querySelector(`#tab-${activeTab}`);
+    if (!scroller || !activeEl) return;
+    const targetLeft =
+      activeEl.offsetLeft - scroller.clientWidth / 2 + activeEl.clientWidth / 2;
+    scroller.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+  }, [activeTab, prefersReducedMotion]);
 
-    const timer = setInterval(() => {
-      setProgress((prev) => {
-        const next = prev + (TICK_INTERVAL_MS / AUTO_ADVANCE_MS) * 100;
-        if (next >= 100) {
-          setActiveTab((currentId) => {
-            const currentIndex = tabs.findIndex((t) => t.id === currentId);
-            const nextIndex = (currentIndex + 1) % tabs.length;
-            return tabs[nextIndex]?.id ?? currentId;
-          });
-          return 0;
-        }
-        return next;
-      });
-    }, TICK_INTERVAL_MS);
+  const goToIndex = useCallback(
+    (nextIdx) => {
+      if (tabs.length <= 1) return;
+      const wrapped = ((nextIdx % tabs.length) + tabs.length) % tabs.length;
+      setDirection(wrapped >= activeIndex ? 1 : -1);
+      setActiveIndex(wrapped);
+      setCycleKey((k) => k + 1);
+    },
+    [activeIndex, tabs.length]
+  );
 
-    return () => clearInterval(timer);
-  }, [
-    prefersReducedMotion,
-    isPermanentlyStopped,
-    isManuallyPaused,
-    isHovered,
-    isFocused,
-    isInViewport,
-    isDocumentVisible,
-    tabs,
-  ]);
+  const advanceNext = useCallback(() => {
+    if (tabs.length <= 1) return;
+    setDirection(1);
+    setActiveIndex((prev) => (prev + 1) % tabs.length);
+    setCycleKey((k) => k + 1);
+  }, [tabs.length]);
 
-  // When user selects a tab through any method, stop permanently
-  const handleUserSelect = useCallback((value) => {
-    setActiveTab(value);
-    setIsPermanentlyStopped(true);
-    setProgress(0);
-  }, []);
+  const advancePrev = useCallback(() => {
+    if (tabs.length <= 1) return;
+    setDirection(-1);
+    setActiveIndex((prev) => (prev - 1 + tabs.length) % tabs.length);
+    setCycleKey((k) => k + 1);
+  }, [tabs.length]);
+
+  // Clicking any tab slides to it and cleanly restarts the timer
+  const handleUserSelect = useCallback(
+    (value) => {
+      const idx = tabs.findIndex((t) => t.id === value);
+      if (idx === -1) return;
+      goToIndex(idx);
+    },
+    [tabs, goToIndex]
+  );
 
   const toggleManualPause = () => {
     setIsManuallyPaused((prev) => !prev);
   };
 
+  const canRunTour = !prefersReducedMotion && tabs.length > 1;
   const isAutoAdvancing =
-    !prefersReducedMotion &&
-    !isPermanentlyStopped &&
+    canRunTour &&
     !isManuallyPaused &&
     !isHovered &&
     !isFocused &&
@@ -170,8 +172,6 @@ export function FeatureTabs() {
     <section
       id="features"
       ref={containerRef}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
       onFocus={() => setIsFocused(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) {
@@ -181,52 +181,83 @@ export function FeatureTabs() {
       className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 md:py-24"
     >
       <Reveal>
-        <div className="flex flex-col items-center justify-between gap-4 md:flex-row md:items-end">
-        <SectionHeader eyebrow="Platform" title="One link. Every insight." />
+        <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+          <SectionHeader
+            eyebrow="Platform"
+            title="One link. Every"
+            accent="insight."
+            align="left"
+            className="mb-4 md:mb-6 mx-0 text-left"
+          />
 
-        {/* Group-level note when every feature is unshipped */}
-        {TAB_GROUP_STATUS === "all" && (
-          <p className="text-xs text-[#5E5E5E] mb-2 text-right">
-            These features are being built and will roll out in phases.
-          </p>
-        )}
-
-        {!prefersReducedMotion && !isPermanentlyStopped && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={toggleManualPause}
-            aria-pressed={isManuallyPaused}
-            aria-label={
-              isManuallyPaused
-                ? "Resume auto-advance of feature tabs"
-                : "Pause auto-advance of feature tabs"
-            }
-            className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-xl text-xs"
-          >
-            {isManuallyPaused ? (
-              <>
-                <Play aria-hidden="true" size={15} strokeWidth={1.5} />
-                <span>Resume tour</span>
-              </>
-            ) : (
-              <>
-                <Pause aria-hidden="true" size={15} strokeWidth={1.5} />
-                <span>Pause tour</span>
-              </>
+          <div className="mb-4 md:mb-6 flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+            {TAB_GROUP_STATUS === "all" && (
+              <p className="text-xs text-[#2c2e26] mr-2">
+                These features are being built and will roll out in phases.
+              </p>
             )}
-          </Button>
-        )}
-      </div>
+
+            <span className="font-mono text-xs font-medium text-[#2c2e26] tabular-nums rounded-full border border-white/80 bg-white/60 backdrop-blur-md px-3 py-2">
+              {String(activeIndex + 1).padStart(2, "0")} / {String(tabs.length).padStart(2, "0")}
+            </span>
+
+            <button
+              type="button"
+              onClick={advancePrev}
+              aria-label="Previous feature"
+              className="flex size-10 items-center justify-center rounded-full border border-white/80 bg-white/70 text-[#171815] backdrop-blur-md transition-all hover:bg-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8cc600]"
+            >
+              <ChevronLeft aria-hidden="true" size={16} strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              onClick={advanceNext}
+              aria-label="Next feature"
+              className="flex size-10 items-center justify-center rounded-full bg-[#171815] text-[#a3e635] shadow-sm transition-all hover:bg-[#2a2d24] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8cc600]"
+            >
+              <ChevronRight aria-hidden="true" size={16} strokeWidth={1.75} />
+            </button>
+
+            {canRunTour && (
+              <button
+                type="button"
+                onClick={toggleManualPause}
+                aria-pressed={isManuallyPaused}
+                aria-label={
+                  isManuallyPaused
+                    ? "Resume auto-sliding feature tabs"
+                    : "Pause auto-sliding feature tabs"
+                }
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/80 bg-white/70 backdrop-blur-md px-3.5 text-xs font-medium text-[#171815] hover:bg-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8cc600]"
+              >
+                {isManuallyPaused ? (
+                  <>
+                    <Play aria-hidden="true" size={13} strokeWidth={1.75} />
+                    <span>Auto-play</span>
+                  </>
+                ) : (
+                  <>
+                    <Pause aria-hidden="true" size={13} strokeWidth={1.75} />
+                    <span>Pause</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        </div>
 
       <Tabs
         value={activeTab}
         onValueChange={handleUserSelect}
-        className="mt-6 w-full"
+        className="mt-4 w-full"
       >
-        <div className="relative border-border/60 border-t border-b pb-1">
+        <div
+          className="relative rounded-2xl border border-white/80 bg-white/55 backdrop-blur-xl p-1.5 shadow-[0_12px_36px_-18px_rgba(23,24,21,0.16)]"
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+        >
           <div
+            ref={tabScrollRef}
             className="overflow-x-auto overflow-y-hidden scrollbar-none [mask-image:linear-gradient(to_right,black_calc(100%-36px),transparent)] md:[mask-image:none]"
             style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
           >
@@ -242,49 +273,67 @@ export function FeatureTabs() {
               return (
                 <TabsTrigger
                   key={tab.id}
+                  id={`tab-${tab.id}`}
                   value={tab.id}
                   className={cn(
-                    "relative flex min-h-11 flex-1 flex-col items-start gap-1.5 rounded-none border-r border-border/60 px-4 py-3 text-left transition-opacity",
-                    isSelected ? "opacity-100" : "opacity-50 hover:opacity-80"
+                    "relative flex min-h-12 flex-1 flex-col items-start gap-1.5 rounded-xl px-4 py-2.5 text-left transition-colors after:hidden cursor-pointer",
+                    isSelected
+                      ? "text-[#171815] opacity-100"
+                      : "opacity-70 hover:opacity-100"
                   )}
                 >
-                  <div className="flex items-center gap-2">
+                  {isSelected && (
+                    <motion.span
+                      layoutId="feature-tab-active-pill"
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-xl bg-white/90 shadow-xs border border-white"
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 360, damping: 32 }
+                      }
+                    />
+                  )}
+                  <div className="relative z-10 flex items-center gap-2">
                     <Icon
                       aria-hidden="true"
                       size={16}
-                      strokeWidth={1.5}
+                      strokeWidth={1.6}
                       className={cn(
-                        isSelected ? "text-olive" : "text-muted-foreground"
+                        isSelected ? "text-[#6c9c00]" : "text-[#4a4d44]"
                       )}
                     />
-                    <span className="font-sans text-xs font-semibold uppercase tracking-wider text-foreground">
+                    <span className="font-sans text-xs font-semibold uppercase tracking-wider text-[#171815]">
                       {tab.label}
                     </span>
                     {!isEnabled && TAB_GROUP_STATUS === "mixed" && (
-                      <Badge variant="secondary" className="text-xs">
+                      <Badge variant="secondary" className="text-xs bg-white/85 text-[#3f4238]">
                         Soon
                       </Badge>
                     )}
                   </div>
 
-                  {/* 6px tall progress bar fill on 8% track */}
+                  {/* GPU-composited lime countdown bar */}
                   <div
                     aria-hidden="true"
-                    className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-amber-tint"
+                    className="relative z-10 mt-1 h-1 w-full overflow-hidden rounded-full bg-[#171815]/10"
                   >
-                    <div
-                      className={cn(
-                        "h-full rounded-full bg-amber",
-                        prefersReducedMotion ? "transition-none" : "transition-all"
-                      )}
-                      style={{
-                        width: isSelected
-                          ? isAutoAdvancing
-                            ? `${progress}%`
-                            : "100%"
-                          : "0%",
-                      }}
-                    />
+                    {isSelected && canRunTour ? (
+                      <div
+                        key={`${tab.id}-${cycleKey}`}
+                        onAnimationEnd={advanceNext}
+                        className="h-full w-full origin-left rounded-full bg-[#8cc600]"
+                        style={{
+                          animation: `progress-fill ${AUTO_ADVANCE_MS}ms linear forwards`,
+                          animationPlayState: isAutoAdvancing ? "running" : "paused",
+                        }}
+                      />
+                    ) : (
+                      <div
+                        className="h-full w-full origin-left rounded-full bg-[#8cc600] transition-transform duration-200"
+                        style={{ transform: isSelected ? "scaleX(1)" : "scaleX(0)" }}
+                      />
+                    )}
                   </div>
                 </TabsTrigger>
               );
@@ -293,61 +342,69 @@ export function FeatureTabs() {
           </div>
         </div>
 
-        {/* Stacked CSS Grid: all panels occupy col-start-1 row-start-1 to eliminate layout shift */}
-        <div className="grid grid-cols-1 grid-rows-1 pt-8">
-          {tabs.map((tab) => {
-            const isSelected = activeTab === tab.id;
-            const isEnabled = isFeatureEnabled(tab.featureFlag);
-
-            return (
-              <div
-                key={tab.id}
+        {/* Sliding window viewport */}
+        <div
+          className="relative mt-6 overflow-hidden rounded-[24px] border border-white/85 bg-[#fcfaf6]/74 backdrop-blur-xl shadow-[0_24px_60px_-22px_rgba(23,24,21,0.18)] min-h-[360px]"
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+        >
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
+            {activeTabObj && (
+              <motion.div
+                key={activeTabObj.id}
                 role="tabpanel"
-                id={`panel-${tab.id}`}
-                aria-labelledby={`tab-${tab.id}`}
-                className={cn(
-                  "col-start-1 row-start-1 grid grid-cols-1 gap-8 rounded-2xl border border-border bg-card p-6 shadow-sm lg:grid-cols-12 lg:gap-12 lg:p-10",
+                id={`panel-${activeTabObj.id}`}
+                aria-labelledby={`tab-${activeTabObj.id}`}
+                custom={direction}
+                variants={{
+                  enter: (dir) =>
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, x: dir > 0 ? 56 : -56 },
+                  center: { opacity: 1, x: 0 },
+                  exit: (dir) =>
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, x: dir > 0 ? -56 : 56 },
+                }}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={
                   prefersReducedMotion
-                    ? isSelected
-                      ? "opacity-100 z-10 pointer-events-auto"
-                      : "opacity-0 z-0 pointer-events-none invisible"
-                    : cn(
-                        "transition-opacity duration-300",
-                        isSelected
-                          ? "opacity-100 z-10 pointer-events-auto"
-                          : "opacity-0 z-0 pointer-events-none invisible"
-                      )
-                )}
-                aria-hidden={!isSelected}
+                    ? { duration: 0.12 }
+                    : { duration: 0.36, ease: [0.16, 1, 0.3, 1] }
+                }
+                className="grid grid-cols-1 gap-8 p-6 lg:grid-cols-12 lg:gap-12 lg:p-10"
               >
                 {/* Left column: benefit copy and bullets */}
                 <div className="flex flex-col justify-between space-y-6 lg:col-span-5">
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-foreground">
-                        {tab.label}
+                      <span className="rounded-full bg-[#e7eece] px-3 py-1 text-xs font-medium text-[#1f2414]">
+                        {activeTabObj.label}
                       </span>
-                      {!isEnabled && (
-                        <Badge variant="secondary" className="text-xs">
+                      {!isFeatureEnabled(activeTabObj.featureFlag) && (
+                        <Badge variant="secondary" className="text-xs bg-white/85 text-[#3f4238]">
                           Coming soon
                         </Badge>
                       )}
                     </div>
-                    <h3 className="font-display text-2xl text-foreground sm:text-3xl">
-                      {tab.title}
+                    <h3 className="font-display text-2xl font-medium tracking-[-0.025em] text-[#171815] sm:text-3xl">
+                      {activeTabObj.title}
                     </h3>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {tab.description}
+                    <p className="text-sm leading-relaxed text-[#3b3d35]">
+                      {activeTabObj.description}
                     </p>
                   </div>
 
                   <ul className="space-y-3 pt-2">
-                    {tab.bullets.map((bullet, idx) => (
+                    {activeTabObj.bullets.map((bullet, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-2.5 text-xs text-foreground sm:text-sm"
+                        className="flex items-start gap-2.5 text-xs text-[#171815] sm:text-sm"
                       >
-                        <span className="mt-0.5 rounded-full bg-success-tint p-1 text-success-text">
+                        <span className="mt-0.5 rounded-full bg-[#e7eece] p-1 text-[#4a6900]">
                           <Check
                             aria-hidden="true"
                             size={13}
@@ -360,13 +417,13 @@ export function FeatureTabs() {
                   </ul>
                 </div>
 
-                {/* Right column: small decorative preview card */}
+                {/* Right column: decorative preview card */}
                 <div className="lg:col-span-7">
-                  <TabPreview previewKey={tab.preview} />
+                  <TabPreview previewKey={activeTabObj.preview} />
                 </div>
-              </div>
-            );
-          })}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </Tabs>
       </Reveal>
@@ -396,37 +453,45 @@ function TabPreview({ previewKey }) {
           <div className="grid grid-cols-3 gap-3">
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Total clicks</p>
-              <p className="font-display text-xl text-foreground">1,420</p>
+              <p className="font-display text-xl text-foreground tabular-nums">1,420</p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Unique visitors</p>
-              <p className="font-display text-xl text-foreground">980</p>
+              <p className="font-display text-xl text-foreground tabular-nums">980</p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Top country</p>
-              <p className="font-display text-xl text-foreground">US (45%)</p>
+              <p className="font-display text-xl text-foreground tabular-nums">US (45%)</p>
             </div>
           </div>
           <div className="mt-4 rounded-lg border border-border bg-card p-3">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">
-              Geographic breakdown
-            </p>
-            <div className="space-y-1.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span>United States</span>
-                <span className="font-mono text-muted-foreground">45%</span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-secondary">
-                <div className="h-full rounded-full bg-olive" style={{ width: "45%" }} />
-              </div>
-              <div className="flex items-center justify-between pt-1">
-                <span>United Kingdom</span>
-                <span className="font-mono text-muted-foreground">22%</span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-secondary">
-                <div className="h-full rounded-full bg-olive" style={{ width: "22%" }} />
-              </div>
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-medium text-muted-foreground">
+                7-day click curve
+              </p>
+              <span className="font-mono text-xs text-olive tabular-nums">+14.2%</span>
             </div>
+            <svg viewBox="0 0 360 72" className="h-16 w-full" fill="none">
+              <defs>
+                <linearGradient id="tabSparkGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#5A5E33" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#5A5E33" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <line x1="0" y1="18" x2="360" y2="18" stroke="#E3DAD1" strokeDasharray="3 3" />
+              <line x1="0" y1="44" x2="360" y2="44" stroke="#E3DAD1" strokeDasharray="3 3" />
+              <path
+                d="M 4 56 C 48 48, 72 34, 118 40 C 164 46, 196 22, 244 26 C 292 30, 318 14, 356 10 L 356 68 L 4 68 Z"
+                fill="url(#tabSparkGrad)"
+              />
+              <path
+                d="M 4 56 C 48 48, 72 34, 118 40 C 164 46, 196 22, 244 26 C 292 30, 318 14, 356 10"
+                stroke="#7FB800"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+              <circle cx="356" cy="10" r="4" fill="#8CC600" />
+            </svg>
           </div>
         </div>
       );

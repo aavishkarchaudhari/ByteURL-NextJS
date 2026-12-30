@@ -14,7 +14,7 @@ const ERROR_CODE_MESSAGES = {
   LINK_NOT_FOUND: "This short link was not found.",
   LINK_OWNER_NOT_FOUND: "Your account could not be found. Please log in again.",
   LINK_LIMIT_REACHED:
-    "You have reached the limit of 500 links for your account.",
+    "You have reached the limit of 100 links for your account.",
   LINK_URL_INVALID:
     "Destination URL must be a valid public http:// or https:// web address.",
   LINK_FIELD_INVALID: "Please check the highlighted link fields and try again.",
@@ -38,6 +38,33 @@ const ERROR_CODE_MESSAGES = {
 };
 
 /**
+ * Returns a support reference ID only for unexpected/server-side errors (5xx or unmapped failures),
+ * hiding internal trace UUIDs from routine 4xx user errors (e.g., invalid credentials, validation, rate limits).
+ *
+ * @param {unknown} error
+ * @returns {string | null}
+ */
+export function getUserFacingReferenceId(error) {
+  if (!error || typeof error !== "object") return null;
+  const correlationId = error.correlationId;
+  if (typeof correlationId !== "string" || !correlationId.trim()) return null;
+
+  const status = typeof error.status === "number" ? error.status : null;
+  const code = error.code ?? null;
+
+  if (
+    (status !== null && status >= 500) ||
+    code === "INTERNAL_ERROR" ||
+    code === "SERVICE_UNAVAILABLE" ||
+    (status === null && !code)
+  ) {
+    return correlationId;
+  }
+
+  return null;
+}
+
+/**
  * Returns a user-facing error message.
  * Accepts either `(errorObject)` or `(code, correlationId)`.
  *
@@ -56,17 +83,20 @@ export function getErrorMessage(errorOrCode, correlationId = null) {
   let corrId = correlationId;
   let detail = null;
   let retryAfter = null;
+  let status = null;
 
   if (errorOrCode instanceof ApiError) {
     code = errorOrCode.code;
     corrId = errorOrCode.correlationId ?? correlationId;
     detail = errorOrCode.detail;
     retryAfter = errorOrCode.retryAfterSeconds;
+    status = errorOrCode.status;
   } else if (errorOrCode && typeof errorOrCode === "object") {
     code = errorOrCode.code ?? null;
     corrId = errorOrCode.correlationId ?? correlationId;
     detail = errorOrCode.detail ?? errorOrCode.message ?? null;
     retryAfter = errorOrCode.retryAfterSeconds ?? null;
+    status = typeof errorOrCode.status === "number" ? errorOrCode.status : null;
   } else if (typeof errorOrCode === "string") {
     code = errorOrCode;
   }
@@ -83,7 +113,7 @@ export function getErrorMessage(errorOrCode, correlationId = null) {
     return detail;
   }
 
-  if (corrId) {
+  if (corrId && (status === null || status >= 500)) {
     return `An unexpected error occurred (ref: ${corrId}).`;
   }
 

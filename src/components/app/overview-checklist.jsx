@@ -1,69 +1,52 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { Check, ArrowRight, RefreshCw, AlertCircle } from "lucide-react";
+import {
+  ArrowRight,
+  AlertCircle,
+  BarChart2,
+  Check,
+  Plus,
+  RefreshCw,
+  Rocket,
+  ShieldCheck,
+} from "lucide-react";
 import { siteConfig } from "@/config/site";
-import { linkService } from "@/lib/links/linkService";
-import { getErrorMessage } from "@/lib/api/errorMessages";
+import {
+  getErrorMessage,
+  getUserFacingReferenceId,
+} from "@/lib/api/errorMessages";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function OverviewChecklist() {
-  const [hasLinks, setHasLinks] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+const STEP_ICONS = {
+  "create-link": Plus,
+  "manage-links": BarChart2,
+  "account-settings": ShieldCheck,
+};
 
+export function OverviewChecklist({
+  hasLinks = false,
+  isLoading = false,
+  error = null,
+  onRetry,
+}) {
   const checklist = siteConfig.gettingStartedChecklist || [];
 
-  const checkLinks = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await linkService.listLinks({
-        page: 1,
-        pageSize: 1,
-      });
-      const count = response?.totalCount ?? response?.items?.length ?? 0;
-      setHasLinks(count > 0);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let isCurrent = true;
-
-    linkService
-      .listLinks({ page: 1, pageSize: 1 })
-      .then((response) => {
-        if (!isCurrent) return;
-        const count = response?.totalCount ?? response?.items?.length ?? 0;
-        setHasLinks(count > 0);
-      })
-      .catch((err) => {
-        if (isCurrent) setError(err);
-      })
-      .finally(() => {
-        if (isCurrent) setIsLoading(false);
-      });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, []);
-
   return (
-    <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm flex flex-col justify-between">
+    <div className="rounded-[24px] border border-white/85 bg-[#fcfaf6]/76 backdrop-blur-xl p-6 shadow-[0_18px_45px_-20px_rgba(23,24,21,0.14)] flex flex-col justify-between">
       <div>
-        <div className="mb-4">
-          <h2 className="font-heading text-lg font-semibold text-foreground">
-            Getting started
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Quick actions to start managing and sharing your short links.
-          </p>
+        <div className="mb-4 flex items-start gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#e7eece] text-[#4a6900] mt-0.5">
+            <Rocket aria-hidden="true" size={17} strokeWidth={1.65} />
+          </span>
+          <div>
+            <h2 className="font-heading text-lg font-semibold text-[#171815]">
+              Getting started
+            </h2>
+            <p className="text-xs text-[#4a4d44] mt-0.5">
+              Quick actions to start managing and sharing your short links.
+            </p>
+          </div>
         </div>
 
         {isLoading ? (
@@ -103,57 +86,70 @@ export function OverviewChecklist() {
                 <p className="mt-1 text-muted-foreground">
                   {getErrorMessage(error)}
                 </p>
-                {error.correlationId && (
+                {getUserFacingReferenceId(error) && (
                   <p className="mt-1 font-mono text-xs text-muted-foreground">
-                    Reference ID: {error.correlationId}
+                    Reference ID: {getUserFacingReferenceId(error)}
                   </p>
                 )}
-                <button
-                  type="button"
-                  onClick={checkLinks}
-                  className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary transition-colors"
-                >
-                  <RefreshCw aria-hidden="true" size={12} strokeWidth={1.5} />
-                  <span>Retry</span>
-                </button>
+                {onRetry && (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary transition-colors cursor-pointer"
+                  >
+                    <RefreshCw aria-hidden="true" size={12} strokeWidth={1.5} />
+                    <span>Retry</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
         ) : (
-          <ul className="divide-y divide-border/60">
+          <ul className="divide-y divide-[#171815]/8">
             {checklist.map((item) => {
               const isDone = item.id === "create-link" && hasLinks;
+              const StepIcon = STEP_ICONS[item.id] || ArrowRight;
 
               return (
                 <li
                   key={item.id}
-                  className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0 gap-4"
+                  className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0 gap-3.5"
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`flex size-9 shrink-0 items-center justify-center rounded-full border ${
+                      isDone
+                        ? "border-[#8cc600]/30 bg-[#e7eece] text-[#4a6900]"
+                        : "border-[#171815]/8 bg-white/80 text-[#3f4238]"
+                    }`}
+                  >
+                    <StepIcon size={15} strokeWidth={1.75} />
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <span className="font-medium text-sm text-foreground">
+                    <span className="font-medium text-sm text-[#171815]">
                       {item.title}
                     </span>
-                    <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                    <p className="text-xs text-[#4a4d44] mt-0.5 truncate">
                       {item.description}
                     </p>
                   </div>
 
-                  <div>
+                  <div className="shrink-0">
                     {isDone ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-success-tint px-2.5 py-1 text-xs font-medium text-success-text border border-success/20">
-                        <Check aria-hidden="true" size={13} strokeWidth={2} />
+                      <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#e7eece] px-3.5 text-xs font-semibold text-[#3d5900] border border-[#8cc600]/30">
+                        <Check aria-hidden="true" size={13} strokeWidth={2.5} />
                         <span>Done</span>
                       </span>
                     ) : (
                       <Link
                         href={item.href}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border/80 bg-secondary/60 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#171815]/10 bg-white/80 px-3.5 text-xs font-medium text-[#171815] transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8cc600]"
                       >
                         <span>Open</span>
                         <ArrowRight
                           aria-hidden="true"
                           size={13}
-                          strokeWidth={1.5}
+                          strokeWidth={1.75}
                         />
                       </Link>
                     )}

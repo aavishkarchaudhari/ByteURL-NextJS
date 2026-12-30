@@ -4,7 +4,10 @@ import { useEffect, useState, useCallback, forwardRef, useImperativeHandle } fro
 import { Loader2, RefreshCw, XCircle, Send, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { workspaceService } from "@/lib/workspaces/workspaceService";
-import { getErrorMessage } from "@/lib/api/errorMessages";
+import {
+  getErrorMessage,
+  getUserFacingReferenceId,
+} from "@/lib/api/errorMessages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -187,9 +190,9 @@ export const PendingInvitations = forwardRef(function PendingInvitations(
                 {error.message ||
                   "An unexpected error occurred while fetching invitations."}
               </p>
-              {error.correlationId && (
+              {getUserFacingReferenceId(error) && (
                 <p className="mt-1 font-mono text-xs text-muted-foreground">
-                  Reference ID: {error.correlationId}
+                  Reference ID: {getUserFacingReferenceId(error)}
                 </p>
               )}
               <button

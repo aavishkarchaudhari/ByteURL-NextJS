@@ -1,19 +1,8 @@
 import { siteConfig } from "@/config/site";
 
 export function DemoBanner() {
-  if (siteConfig.api.mode === "live") {
+  if (siteConfig.api.mode === "live" || siteConfig.api.mode === "mock") {
     return null;
-  }
-
-  if (siteConfig.api.mode === "mock") {
-    return (
-      <div
-        className="border-amber/30 bg-amber-tint text-amber-text px-4 py-3 text-sm font-medium"
-        role="status"
-      >
-        Demo mode: using local sample data instead of the live API.
-      </div>
-    );
   }
 
   return (

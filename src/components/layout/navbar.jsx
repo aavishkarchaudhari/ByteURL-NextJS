@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Menu, X, ChevronDown, ArrowRight, LogOut } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { useAuth } from "@/lib/auth/auth-context";
+import { ScrollProgress } from "@/components/layout/scroll-progress";
 import { cn } from "@/lib/cn";
 
 export function Navbar() {
@@ -68,27 +69,27 @@ export function Navbar() {
   }, [mobileOpen, closeMobile]);
 
   return (
-    <header className="sticky top-0 z-40 w-full">
+    <header className="fixed inset-x-0 top-0 z-40 w-full">
       <nav
         aria-label="Main navigation"
         className={cn(
-          "h-[var(--nav-height)] transition-all duration-300",
+          "relative h-[var(--nav-height)] border-b transition-all duration-300",
           scrolled
-            ? "bg-[var(--glass-fill)] shadow-sm backdrop-blur-md"
-            : "bg-transparent"
+            ? "border-border/70 bg-[var(--surface-glass-strong)] shadow-[0_6px_24px_-12px_rgba(36,36,36,0.12)] backdrop-blur-md"
+            : "border-transparent bg-transparent"
         )}
       >
-        <div className="mx-auto flex h-full w-full max-w-[1200px] items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-full w-full max-w-[1360px] items-center justify-between px-5 sm:px-8 lg:px-12">
         {/* Logo */}
         <Link
           href="/"
-          className="font-display text-olive text-[28px] font-medium tracking-[-0.08em]"
+          className="font-display text-[#171815] text-[28px] font-medium tracking-[-0.04em] transition-opacity hover:opacity-80"
         >
           byteurl
         </Link>
 
         {/* Desktop center links */}
-        <div className="hidden items-center gap-6 lg:flex">
+        <div className="hidden items-center gap-8 lg:flex">
           {siteConfig.navLinks.map((link) =>
             link.children ? (
               <div key={link.label} className="relative">
@@ -135,7 +136,7 @@ export function Navbar() {
               <Link
                 key={link.label}
                 href={link.href}
-                className="text-foreground hover:text-olive font-sans text-base transition-colors"
+                className="relative py-1 text-[#1f211c] hover:text-[#171815] font-sans text-[15px] font-medium transition-colors after:bg-[#7fb300] after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:scale-x-0 after:transition-transform after:duration-200 hover:after:scale-x-100"
               >
                 {link.label}
               </Link>
@@ -157,26 +158,32 @@ export function Navbar() {
               </button>
               <Link
                 href={siteConfig.routes.app}
-                className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-4 py-2.5 font-sans text-base font-medium shadow-[var(--shadow-btn)] transition-transform hover:-translate-y-px"
+                className="group bg-[#171815] text-[#f5efe6] inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-sans text-sm font-medium shadow-[0_8px_22px_-8px_rgba(23,24,21,0.45)] transition-all hover:bg-[#242620] hover:-translate-y-px"
               >
-                Dashboard
-                <ArrowRight className="size-4" strokeWidth={1.5} />
+                <span>Dashboard</span>
+                <ArrowRight
+                  className="size-4 text-[var(--lime-bright)] transition-transform duration-200 group-hover:translate-x-0.5"
+                  strokeWidth={2}
+                />
               </Link>
             </>
           ) : (
             <>
               <Link
                 href={siteConfig.routes.login}
-                className="bg-secondary text-secondary-foreground rounded-[var(--radius-md)] px-4 py-2.5 font-sans text-base font-medium transition-colors hover:bg-[var(--sand-2)]"
+                className="rounded-full border border-[#171815]/12 bg-[#f5efe6]/75 backdrop-blur-sm px-5 py-2.5 font-sans text-sm font-medium text-[#171815] transition-colors hover:bg-[#f5efe6]"
               >
                 Log in
               </Link>
               <Link
                 href={siteConfig.routes.signup}
-                className="bg-primary text-primary-foreground inline-flex items-center gap-1.5 rounded-[var(--radius-md)] px-4 py-2.5 font-sans text-base font-medium shadow-[var(--shadow-btn)] transition-transform hover:-translate-y-px"
+                className="group bg-[#171815] text-[#f5efe6] inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-sans text-sm font-medium shadow-[0_8px_22px_-8px_rgba(23,24,21,0.45)] transition-all hover:bg-[#242620] hover:-translate-y-px"
               >
-                Get started free
-                <ArrowRight className="size-4" strokeWidth={1.5} />
+                <span>Get started free</span>
+                <ArrowRight
+                  className="size-4 text-[var(--lime-bright)] transition-transform duration-200 group-hover:translate-x-0.5"
+                  strokeWidth={2}
+                />
               </Link>
             </>
           )}
@@ -192,6 +199,11 @@ export function Navbar() {
           <Menu className="text-foreground size-5" strokeWidth={1.5} />
         </button>
         </div>
+        {scrolled && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0">
+            <ScrollProgress />
+          </div>
+        )}
       </nav>
 
       {/* Mobile sheet overlay */}

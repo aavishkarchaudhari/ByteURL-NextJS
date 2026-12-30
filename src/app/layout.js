@@ -2,7 +2,6 @@ import {
   Spectral,
   Inter,
   Plus_Jakarta_Sans,
-  Manrope,
   Geist_Mono,
 } from "next/font/google";
 import { Toaster } from "sonner";
@@ -13,7 +12,7 @@ import "./globals.css";
 const fontDisplay = Spectral({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["300", "400"],
+  weight: ["300", "400", "500"],
   style: ["normal", "italic"],
   display: "swap",
 });
@@ -21,7 +20,7 @@ const fontDisplay = Spectral({
 const fontHeading = Inter({
   variable: "--font-heading",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "900"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -32,19 +31,16 @@ const fontBody = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-const fontLogo = Manrope({
-  variable: "--font-logo",
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  display: "swap",
-});
-
 const fontMono = Geist_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
   weight: ["500", "700"],
   display: "swap",
 });
+
+export const viewport = {
+  themeColor: "#f5efe6",
+};
 
 export const metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -74,7 +70,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${fontDisplay.variable} ${fontHeading.variable} ${fontBody.variable} ${fontLogo.variable} ${fontMono.variable} h-full antialiased`}
+      className={`${fontDisplay.variable} ${fontHeading.variable} ${fontBody.variable} ${fontMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
         <a
@@ -90,10 +86,12 @@ export default function RootLayout({ children }) {
             richColors
             toastOptions={{
               style: {
-                background: "var(--glass-fill)",
-                backdropFilter: "blur(6px)",
-                border: "1px solid var(--glass-border)",
+                background: "var(--surface-glass-strong)",
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
+                border: "1px solid var(--border)",
                 borderRadius: "var(--radius-md)",
+                boxShadow: "var(--shadow-card)",
                 color: "var(--foreground)",
                 fontFamily: "var(--font-body)",
                 fontSize: "14px",

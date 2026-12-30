@@ -77,27 +77,27 @@ function renderStatusHtml({ status, badge, title, message }) {
       align-items: center;
       justify-content: center;
       padding: 24px;
-      background: #FAF9F5;
-      color: #181816;
+      background: #F5EFE6;
+      color: #242424;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     .card {
       width: 100%;
       max-width: 440px;
-      background: #FFFFFF;
-      border: 1px solid rgba(24, 24, 22, 0.12);
-      border-radius: 16px;
-      padding: 32px;
+      background: rgba(250, 246, 239, 0.92);
+      border: 1px solid #E3DAD1;
+      border-radius: 20px;
+      padding: 36px 32px;
       text-align: center;
-      box-shadow: 0 10px 30px rgba(24, 24, 22, 0.06);
+      box-shadow: 0 20px 40px -16px rgba(36, 36, 36, 0.1);
     }
     .badge {
       display: inline-block;
       margin-bottom: 16px;
-      padding: 4px 12px;
+      padding: 5px 12px;
       border-radius: 9999px;
-      background: rgba(74, 93, 35, 0.1);
-      color: #4A5D23;
+      background: rgba(209, 118, 44, 0.1);
+      color: #9A4F18;
       font-size: 12px;
       font-weight: 600;
       letter-spacing: 0.06em;
@@ -113,8 +113,8 @@ function renderStatusHtml({ status, badge, title, message }) {
     p {
       margin: 12px 0 0;
       font-size: 14px;
-      line-height: 1.6;
-      color: #6B6A65;
+      line-height: 1.65;
+      color: #5E5E5E;
     }
     .cta {
       display: inline-flex;
@@ -123,14 +123,14 @@ function renderStatusHtml({ status, badge, title, message }) {
       min-height: 44px;
       margin-top: 24px;
       padding: 0 24px;
-      border-radius: 10px;
-      background: #4A5D23;
-      color: #FAF9F5;
+      border-radius: 12px;
+      background: #242424;
+      color: #F5EFE6;
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 500;
       text-decoration: none;
     }
-    .cta:hover { background: #3E4F1D; }
+    .cta:hover { background: #3F4224; }
   </style>
 </head>
 <body>

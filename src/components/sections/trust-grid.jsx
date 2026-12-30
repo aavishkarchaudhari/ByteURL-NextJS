@@ -17,6 +17,12 @@ const ICON_MAP = {
   Lock,
 };
 
+const TECH_TAGS = {
+  "backend-redirects": "Caffeine L1 + Redis L2",
+  "error-reference": "RFC 9457 Problem Details",
+  "privacy-ip": "No raw IP persistence",
+};
+
 export function TrustGrid() {
   const allItems = siteConfig.trustItems || [];
   // Exclude hidden items completely from the DOM
@@ -32,7 +38,8 @@ export function TrustGrid() {
       <Reveal>
         <SectionHeader
           eyebrow="Trust & Architecture"
-          title="Built with privacy and safety first."
+          title="Built with privacy and"
+          accent="safety first."
         />
 
         {/* Group note when every visible item is unshipped */}
@@ -43,36 +50,44 @@ export function TrustGrid() {
         )}
 
         {/* Grid of trust cards */}
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {visibleItems.map((item) => {
             const Icon = ICON_MAP[item.icon] || ShieldCheck;
             const isSoon = item.status === "soon";
+            const techTag = TECH_TAGS[item.id];
 
             return (
               <div
                 key={item.id}
-                className="flex flex-col justify-between rounded-[20px] border border-[var(--border-soft)] bg-card/60 p-7 sm:p-8 shadow-[var(--shadow-card)]"
+                className="flex flex-col justify-between rounded-[22px] border border-white/85 bg-[#fcfaf6]/70 backdrop-blur-xl p-7 sm:p-8 shadow-[0_18px_45px_-18px_rgba(23,24,21,0.16)]"
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    {/* 76px radius, 56px square icon pill */}
-                    <div className="flex size-14 items-center justify-center rounded-[76px] bg-[var(--amber-tint)] text-[var(--olive)]">
-                      <Icon size={24} strokeWidth={1.5} />
+                    <div className="flex size-12 items-center justify-center rounded-2xl bg-[#e7eece] text-[#4a6900]">
+                      <Icon size={22} strokeWidth={1.6} />
                     </div>
                     {isSoon && (
-                      <span className="rounded-full border border-border/60 bg-secondary/80 px-2.5 py-0.5 font-sans text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                      <span className="rounded-full border border-[#171815]/10 bg-white/80 px-2.5 py-0.5 font-sans text-xs font-semibold uppercase tracking-wider text-[#3f4238]">
                         Soon
                       </span>
                     )}
                   </div>
 
-                  <h3 className="mt-6 font-heading text-xl font-semibold text-foreground sm:text-2xl">
+                  <h3 className="mt-6 font-heading text-xl font-semibold text-[#171815] sm:text-[22px] tracking-tight">
                     {item.title}
                   </h3>
-                  <p className="mt-3 font-sans text-sm sm:text-base font-normal leading-relaxed text-[var(--text-secondary)]">
+                  <p className="mt-3 font-sans text-sm sm:text-[15px] font-normal leading-relaxed text-[#3b3d35]">
                     {item.text}
                   </p>
                 </div>
+
+                {techTag && (
+                  <div className="mt-6 pt-4 border-t border-[#171815]/8">
+                    <span className="inline-flex items-center rounded-full bg-white/75 border border-[#171815]/8 px-3 py-1 font-mono text-xs text-[#3f4238]">
+                      {techTag}
+                    </span>
+                  </div>
+                )}
               </div>
             );
           })}

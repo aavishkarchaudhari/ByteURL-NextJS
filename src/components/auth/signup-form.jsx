@@ -8,7 +8,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { siteConfig } from "@/config/site";
 import { useAuth } from "@/lib/auth/auth-context";
 import { getSafeRedirect } from "@/lib/auth/safeRedirect";
-import { getErrorMessage } from "@/lib/api/errorMessages";
+import {
+  getErrorMessage,
+  getUserFacingReferenceId,
+} from "@/lib/api/errorMessages";
 import { signupSchema } from "@/lib/validation/signup";
 import { FormField } from "./form-field";
 import { PasswordField } from "./password-field";
@@ -87,7 +90,7 @@ export function SignupForm({ initialUrl = "" }) {
         setServerError({
           message:
             "An account with this email may already exist. Please log in with your password or reset it.",
-          correlationId: err.correlationId,
+          correlationId: null,
         });
         document.getElementById("signup-server-alert")?.focus();
         return;
@@ -107,20 +110,47 @@ export function SignupForm({ initialUrl = "" }) {
       const message = getErrorMessage(err);
       setServerError({
         message,
-        correlationId: err?.correlationId,
+        correlationId: getUserFacingReferenceId(err),
       });
       document.getElementById("signup-server-alert")?.focus();
     }
   }
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-5">
+      {/* Segmented Log in / Sign up switcher */}
+      <div
+        role="tablist"
+        aria-label="Authentication mode"
+        className="grid grid-cols-2 rounded-full border border-[#171815]/10 bg-white/60 p-1"
+      >
+        <Link
+          role="tab"
+          aria-selected="false"
+          href={
+            nextParam
+              ? `${siteConfig.routes.login}?next=${encodeURIComponent(nextParam)}`
+              : siteConfig.routes.login
+          }
+          className="inline-flex min-h-9 items-center justify-center rounded-full text-xs font-medium text-[#4a4d44] hover:text-[#171815] transition-colors"
+        >
+          Log in
+        </Link>
+        <span
+          role="tab"
+          aria-selected="true"
+          className="inline-flex min-h-9 items-center justify-center rounded-full bg-[#171815] text-xs font-medium text-[#f5efe6] shadow-2xs"
+        >
+          Sign up
+        </span>
+      </div>
+
       <div className="space-y-1.5 text-center sm:text-left">
-        <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Create your account
+        <h1 className="font-display text-3xl sm:text-[38px] font-medium leading-[1.08] tracking-[-0.035em] text-[#171815]">
+          Create your <em className="italic font-normal text-[#79ad00]">account.</em>
         </h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Start shortening links and tracking clicks immediately.
+        <p className="text-sm text-[#3b3d35]">
+          Free account with 100 links and 365-day analytics retention.
         </p>
       </div>
 
@@ -131,7 +161,6 @@ export function SignupForm({ initialUrl = "" }) {
           <FormAlert
             message={serverError.message}
             correlationId={serverError.correlationId}
-            className="mb-4"
           />
         </div>
       )}
@@ -169,24 +198,24 @@ export function SignupForm({ initialUrl = "" }) {
                 onCheckedChange={field.onChange}
                 aria-invalid={errors.terms ? "true" : "false"}
                 aria-describedby={errors.terms ? "terms-error" : undefined}
-                className="mt-0.5"
+                className="mt-0.5 bg-white/85"
               />
               <div className="space-y-1">
                 <label
                   htmlFor="signup-terms"
-                  className="text-xs text-[var(--text-secondary)] font-normal cursor-pointer leading-relaxed select-none"
+                  className="text-xs text-[#3b3d35] font-normal cursor-pointer leading-relaxed select-none"
                 >
                   I agree to the{" "}
                   <Link
                     href="/terms"
-                    className="font-medium text-olive hover:underline"
+                    className="font-medium text-[#171815] underline decoration-[#8cc600] underline-offset-4 hover:text-[#4a6900]"
                   >
                     terms of service
                   </Link>{" "}
                   and{" "}
                   <Link
                     href="/privacy"
-                    className="font-medium text-olive hover:underline"
+                    className="font-medium text-[#171815] underline decoration-[#8cc600] underline-offset-4 hover:text-[#4a6900]"
                   >
                     privacy policy
                   </Link>
@@ -211,7 +240,7 @@ export function SignupForm({ initialUrl = "" }) {
         </div>
       </form>
 
-      <div className="text-center text-xs text-[var(--text-secondary)] pt-2">
+      <div className="text-center text-xs text-[#4a4d44] pt-1">
         Already have an account?{" "}
         <Link
           href={
@@ -219,7 +248,7 @@ export function SignupForm({ initialUrl = "" }) {
               ? `${siteConfig.routes.login}?next=${encodeURIComponent(nextParam)}`
               : siteConfig.routes.login
           }
-          className="font-medium text-olive hover:underline"
+          className="font-semibold text-[#171815] underline decoration-[#8cc600] decoration-2 underline-offset-4 hover:text-[#4a6900]"
         >
           Log in
         </Link>

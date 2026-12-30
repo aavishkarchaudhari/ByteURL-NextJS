@@ -18,6 +18,7 @@ export function Section({ id, className, children, ...props }) {
 export function SectionHeader({
   eyebrow,
   title,
+  accent,
   description,
   className,
   align = "center",
@@ -31,17 +32,30 @@ export function SectionHeader({
       )}
     >
       {eyebrow && (
-        <span className="bg-amber-tint text-amber-text mb-4 inline-block rounded-lg px-3 py-1.5 font-sans text-xs font-semibold tracking-[0.07em] uppercase">
+        <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#8cc600]/35 bg-[#e7eece]/85 px-4 py-1.5 font-sans text-xs font-medium text-[#1f2414] shadow-2xs backdrop-blur-sm">
+          <span
+            aria-hidden="true"
+            className="size-1.5 rounded-full bg-[#8cc600] shadow-[0_0_6px_rgba(140,198,0,0.65)]"
+          />
           {eyebrow}
         </span>
       )}
       {title && (
-        <h2 className="font-display text-foreground text-5xl leading-[1.1] font-light tracking-[-0.05em] md:text-[68px]">
+        <h2
+          className="font-display text-[#171815] text-4xl leading-[1.06] font-medium tracking-[-0.035em] sm:text-5xl md:text-[58px]"
+          style={{ textWrap: "balance" }}
+        >
           {title}
+          {accent ? (
+            <>
+              {" "}
+              <em className="italic font-normal text-[#79ad00]">{accent}</em>
+            </>
+          ) : null}
         </h2>
       )}
       {description && (
-        <p className="mt-4 font-sans text-base leading-[1.8] text-[var(--text-secondary)] md:text-lg">
+        <p className="mt-4 font-sans text-base leading-[1.65] text-[#2b2d26] md:text-lg">
           {description}
         </p>
       )}

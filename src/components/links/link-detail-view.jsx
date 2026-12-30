@@ -6,7 +6,10 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink, RotateCcw } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { buildShortUrl } from "@/lib/links/shortUrl";
-import { getErrorMessage } from "@/lib/api/errorMessages";
+import {
+  getErrorMessage,
+  getUserFacingReferenceId,
+} from "@/lib/api/errorMessages";
 import { useLink } from "@/hooks/use-link";
 import { CopyButton } from "./copy-button";
 import { StatusBadge } from "./status-badge";
@@ -101,9 +104,9 @@ export function LinkDetailView({ linkId }) {
             Could not load link
           </h1>
           <p className="text-muted-foreground mt-2 text-sm">{message}</p>
-          {error.correlationId && (
+          {getUserFacingReferenceId(error) && (
             <p className="text-muted-foreground mt-1 text-xs font-mono">
-              Reference: {error.correlationId}
+              Reference: {getUserFacingReferenceId(error)}
             </p>
           )}
           <div className="mt-6 flex justify-center gap-3">
@@ -151,7 +154,7 @@ export function LinkDetailView({ linkId }) {
         </Link>
       </div>
 
-      <header className="rounded-xl border border-border bg-card p-6 shadow-sm">
+      <header className="rounded-xl border border-border bg-[var(--surface-elevated)] p-6 shadow-2xs">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
@@ -159,6 +162,16 @@ export function LinkDetailView({ linkId }) {
                 {shortUrl}
               </h1>
               <CopyButton link={data} />
+              <a
+                href={shortUrl}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                aria-label={`Open short link ${shortUrl} in a new tab`}
+                title="Open short link"
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ExternalLink aria-hidden="true" size={16} strokeWidth={1.5} />
+              </a>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <StatusBadge status={data.status} isExpired={data.isExpired} />

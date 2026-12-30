@@ -13,7 +13,7 @@ export function FormAlert({
     <div
       role={role}
       className={cn(
-        "rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive",
+        "rounded-2xl border border-destructive/25 bg-destructive/8 backdrop-blur-sm p-3.5 text-sm text-destructive",
         className
       )}
     >

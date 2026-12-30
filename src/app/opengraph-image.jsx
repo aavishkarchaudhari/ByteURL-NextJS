@@ -20,8 +20,8 @@ export default function Image() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "80px",
-          backgroundColor: "#FAF9F5",
-          color: "#181816",
+          backgroundColor: "#F5EFE6",
+          color: "#242424",
         }}
       >
         <div
@@ -35,7 +35,7 @@ export default function Image() {
             style={{
               fontSize: "36px",
               fontWeight: 700,
-              color: "#4A5D23",
+              color: "#5A5E33",
               letterSpacing: "-0.05em",
             }}
           >
@@ -45,8 +45,8 @@ export default function Image() {
             style={{
               padding: "6px 14px",
               borderRadius: "9999px",
-              backgroundColor: "rgba(196, 131, 38, 0.12)",
-              color: "#9A6318",
+              backgroundColor: "rgba(209, 118, 44, 0.12)",
+              color: "#9A4F18",
               fontSize: "14px",
               fontWeight: 600,
               textTransform: "uppercase",
@@ -64,7 +64,7 @@ export default function Image() {
               fontWeight: 400,
               lineHeight: 1.1,
               letterSpacing: "-0.04em",
-              color: "#181816",
+              color: "#242424",
             }}
           >
             {siteConfig.brand.tagline}
@@ -73,7 +73,7 @@ export default function Image() {
             style={{
               fontSize: "24px",
               lineHeight: 1.4,
-              color: "#6B6A65",
+              color: "#5E5E5E",
               maxWidth: "850px",
             }}
           >
@@ -86,14 +86,14 @@ export default function Image() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderTop: "1px solid rgba(24, 24, 22, 0.12)",
+            borderTop: "1px solid #E3DAD1",
             paddingTop: "24px",
             fontSize: "18px",
-            color: "#6B6A65",
+            color: "#5E5E5E",
           }}
         >
           <span>{getShortDisplayHost()}</span>
-          <span>Safe - Smart Links</span>
+          <span>Privacy-first Short Links</span>
         </div>
       </div>
     ),

@@ -25,6 +25,10 @@
 
   --color-olive: var(--olive);
   --color-olive-deep: var(--olive-deep);
+  --color-lime-accent: var(--lime-accent);
+  --color-lime-bright: var(--lime-bright);
+  --color-lime-text: var(--lime-text);
+  --color-lime-tint: var(--lime-tint);
   --color-amber: var(--amber);
   --color-amber-tint: var(--amber-tint);
   --color-amber-text: var(--amber-text);
@@ -46,7 +50,6 @@
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
   --font-heading: var(--font-heading);
-  --font-logo: var(--font-logo);
   --font-mono: var(--font-mono);
 
   --radius-sm: var(--radius-sm);
@@ -86,6 +89,10 @@
   /* Extended palette */
   --olive: #5a5e33;
   --olive-deep: #3f4224;
+  --lime-accent: #8cc600;
+  --lime-bright: #a3e635;
+  --lime-text: #587c00;
+  --lime-tint: rgba(140, 198, 0, 0.16);
   --amber: #d1762c;
   --amber-tint: #d1762c14;
   --amber-text: #9a4f18;
@@ -115,6 +122,16 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
   --radius-pill: 40px;
+
+  /* Glass panel tokens for luminous frosted surfaces over global artwork */
+  --surface-elevated: rgba(252, 249, 243, 0.72);
+  --surface-glass-strong: rgba(252, 249, 243, 0.84);
+  --surface-glass-card: rgba(252, 249, 243, 0.64);
+  --surface-glass-card-strong: rgba(252, 249, 243, 0.78);
+  --surface-glass-border: rgba(255, 255, 255, 0.82);
+  --surface-glass-shadow:
+    0 24px 60px -20px rgba(23, 24, 21, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
   /* Shadows from DESIGN.md */
   --shadow-card:
@@ -199,7 +216,7 @@ textarea {
   caret-color: var(--olive);
 }
 
-/* Reduced motion accessibility rule */
+/* Reduced motion accessibility rule: keep state/opacity feedback crisp while disabling spatial motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -216,12 +233,40 @@ textarea {
   scroll-margin-top: calc(var(--nav-height) + 16px);
 }
 
+/* Seamless marquee: translates exactly one duplicate copy width (-50%) */
 @keyframes marquee {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(-100%);
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* GPU-composited tab tour progress bar (zero React interval re-renders) */
+@keyframes progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Subtle editorial link underline polish */
+a {
+  text-underline-offset: 3px;
+}
+
+/* Glass panel fallback & consistency */
+.surface-glass {
+  background-color: var(--glass-fill);
+  border: 1px solid var(--glass-border);
+}
+@supports ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))) {
+  .surface-glass {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 }
 

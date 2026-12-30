@@ -5,7 +5,10 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Link2, Plus, RotateCcw } from "lucide-react";
 import { siteConfig } from "@/config/site";
-import { getErrorMessage } from "@/lib/api/errorMessages";
+import {
+  getErrorMessage,
+  getUserFacingReferenceId,
+} from "@/lib/api/errorMessages";
 import { useLinks } from "@/hooks/use-links";
 import { LinkUsageMeter } from "./link-usage-meter";
 import { LinksToolbar } from "./links-toolbar";
@@ -26,8 +29,34 @@ export function LinksList() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
-  const [createDialogOpen, setCreateDialogOpen] = useState(
-    () => searchParams.get("create") === "1"
+  const wantsCreate = searchParams.get("create") === "1";
+  const [createDialogOpen, setCreateDialogOpen] = useState(wantsCreate);
+  const [hasOpenedCreateDialog, setHasOpenedCreateDialog] = useState(wantsCreate);
+  const [prevWantsCreate, setPrevWantsCreate] = useState(wantsCreate);
+  if (wantsCreate !== prevWantsCreate) {
+    setPrevWantsCreate(wantsCreate);
+    if (wantsCreate) {
+      setHasOpenedCreateDialog(true);
+      setCreateDialogOpen(true);
+    }
+  }
+
+  const openCreateDialog = useCallback(() => {
+    setHasOpenedCreateDialog(true);
+    setCreateDialogOpen(true);
+  }, []);
+
+  const handleCreateDialogOpenChange = useCallback(
+    (nextOpen) => {
+      setCreateDialogOpen(nextOpen);
+      if (!nextOpen && (searchParams.has("create") || searchParams.has("url"))) {
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete("create");
+        params.delete("url");
+        router.replace(`${pathname}${params.size ? `?${params}` : ""}`);
+      }
+    },
+    [pathname, router, searchParams]
   );
 
   const query = useMemo(() => {
@@ -56,7 +85,7 @@ export function LinksList() {
   }, [searchParams]);
 
   const { data, error, isLoading, refetch } = useLinks(query);
-  const limit = siteConfig.linkRules.maxPerUser ?? 500;
+  const limit = siteConfig.linkRules.maxPerUser ?? 100;
 
   const bulkSelect = useBulkSelect(data?.items ?? []);
   const { clearSelection } = bulkSelect;
@@ -107,23 +136,24 @@ export function LinksList() {
     <section className="mx-auto max-w-5xl">
       <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-olive mb-2 text-xs font-semibold tracking-[0.16em] uppercase">
+          <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#8cc600]/35 bg-[#e7eece]/85 px-3 py-1 text-xs font-medium text-[#1f2414] backdrop-blur-sm">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-[#8cc600]" />
             Link management
-          </p>
+          </span>
           <h1
             id="links-heading"
             tabIndex={-1}
-            className="font-display text-4xl outline-none"
+            className="font-display text-4xl sm:text-[42px] font-medium tracking-[-0.035em] text-[#171815] outline-none"
           >
-            Links
+            Your <em className="italic font-normal text-[#72a300]">links.</em>
           </h1>
         </div>
         <button
           type="button"
-          className="bg-primary text-primary-foreground inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          onClick={() => setCreateDialogOpen(true)}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#171815] px-5 text-sm font-medium text-[#f5efe6] shadow-[0_10px_24px_-10px_rgba(23,24,21,0.5)] hover:bg-[#262920] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8cc600] cursor-pointer"
+          onClick={openCreateDialog}
         >
-          <Plus aria-hidden="true" size={17} strokeWidth={1.5} />
+          <Plus aria-hidden="true" size={16} strokeWidth={2} className="text-[#a3e635]" />
           Create link
         </button>
       </div>
@@ -140,6 +170,37 @@ export function LinksList() {
         }}
       />
 
+      {hasFilters && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          {query.search && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-2.5 py-1 text-foreground">
+              Search: <strong className="font-medium">{query.search}</strong>
+            </span>
+          )}
+          {query.status !== "all" && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-2.5 py-1 text-foreground">
+              Status: <strong className="font-medium">{query.status === "ACTIVE" ? "Active" : "Disabled"}</strong>
+            </span>
+          )}
+          {query.sort !== "newest" && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-2.5 py-1 text-foreground">
+              Sort: <strong className="font-medium">{query.sort}</strong>
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              router.replace(pathname);
+            }}
+            className="inline-flex items-center gap-1 rounded-full px-2 py-1 font-medium text-olive hover:underline cursor-pointer"
+          >
+            <RotateCcw aria-hidden="true" size={12} strokeWidth={1.75} />
+            Reset
+          </button>
+        </div>
+      )}
+
       {isLoading ? (
         <div className="mt-6">
           <LinkListSkeleton />
@@ -149,9 +210,9 @@ export function LinksList() {
           <p className="font-medium text-danger-text">
             {getErrorMessage(error)}
           </p>
-          {error.correlationId && (
+          {getUserFacingReferenceId(error) && (
             <p className="text-muted-foreground mt-1 text-xs font-mono">
-              Reference: {error.correlationId}
+              Reference: {getUserFacingReferenceId(error)}
             </p>
           )}
           <button
@@ -174,7 +235,7 @@ export function LinksList() {
             </div>
           )}
           <div className="mt-6">
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <LinksTable
                 links={data.items}
                 onSuccess={refetch}
@@ -185,7 +246,7 @@ export function LinksList() {
                 isIndeterminate={bulkSelect.isIndeterminate}
               />
             </div>
-            <div className="md:hidden">
+            <div className="lg:hidden">
               <LinksCards
                 links={data.items}
                 onSuccess={refetch}
@@ -231,13 +292,15 @@ export function LinksList() {
         </div>
       )}
 
-      <CreateLinkDialog
-        open={createDialogOpen}
-        onOpenChange={setCreateDialogOpen}
-        currentUsed={data?.totalCount ?? 0}
-        initialDestination={searchParams.get("url") ?? ""}
-        onSuccess={refetch}
-      />
+      {hasOpenedCreateDialog && (
+        <CreateLinkDialog
+          open={createDialogOpen}
+          onOpenChange={handleCreateDialogOpenChange}
+          currentUsed={data?.totalCount ?? 0}
+          initialDestination={searchParams.get("url") ?? ""}
+          onSuccess={refetch}
+        />
+      )}
     </section>
   );
 }

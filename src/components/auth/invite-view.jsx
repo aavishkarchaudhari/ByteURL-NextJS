@@ -14,7 +14,10 @@ import {
 import { toast } from "sonner";
 import { siteConfig } from "@/config/site";
 import { workspaceService } from "@/lib/workspaces/workspaceService";
-import { getErrorMessage } from "@/lib/api/errorMessages";
+import {
+  getErrorMessage,
+  getUserFacingReferenceId,
+} from "@/lib/api/errorMessages";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -263,9 +266,9 @@ export function InviteView({
           <p className="text-sm text-muted-foreground">
             {error?.message || "An unexpected error occurred while loading this invitation."}
           </p>
-          {error?.correlationId && (
+          {getUserFacingReferenceId(error) && (
             <p className="font-mono text-xs text-muted-foreground mt-1">
-              Reference ID: {error.correlationId}
+              Reference ID: {getUserFacingReferenceId(error)}
             </p>
           )}
         </div>

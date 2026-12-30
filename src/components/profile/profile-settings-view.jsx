@@ -70,11 +70,15 @@ export function ProfileSettingsView() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8">
-      <header className="space-y-1">
-        <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-          Account settings
+      <header className="space-y-2">
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#8cc600]/35 bg-[#e7eece]/85 px-3 py-1 text-xs font-medium text-[#1f2414] backdrop-blur-sm">
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-[#8cc600]" />
+          Account
+        </span>
+        <h1 className="font-display text-4xl font-medium tracking-[-0.035em] text-[#171815]">
+          Account <em className="italic font-normal text-[#72a300]">settings.</em>
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-[#4a4d44]">
           Review your account status, password recovery, and active sessions.
         </p>
       </header>
@@ -82,7 +86,7 @@ export function ProfileSettingsView() {
       {/* Account Details */}
       <section
         aria-labelledby="account-info-heading"
-        className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm space-y-5"
+        className="rounded-[24px] border border-white/85 bg-[#fcfaf6]/76 backdrop-blur-xl p-6 shadow-[0_18px_45px_-20px_rgba(23,24,21,0.14)] space-y-5"
       >
         <h2
           id="account-info-heading"
@@ -155,7 +159,7 @@ export function ProfileSettingsView() {
       {/* Security & Sessions */}
       <section
         aria-labelledby="security-heading"
-        className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm space-y-5"
+        className="rounded-[24px] border border-white/85 bg-[#fcfaf6]/76 backdrop-blur-xl p-6 shadow-[0_18px_45px_-20px_rgba(23,24,21,0.14)] space-y-5"
       >
         <div>
           <h2
@@ -165,17 +169,21 @@ export function ProfileSettingsView() {
             Security &amp; sessions
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Reset your password by email or revoke your active refresh sessions.
+            {siteConfig.features.auth.forgotPassword
+              ? "Reset your password by email or revoke your active refresh sessions."
+              : "Revoke your active refresh sessions."}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button asChild variant="outline" className="min-h-11 gap-2">
-            <Link href={siteConfig.routes.forgotPassword}>
-              <KeyRound aria-hidden="true" size={16} strokeWidth={1.5} />
-              <span>Reset password via email</span>
-            </Link>
-          </Button>
+          {siteConfig.features.auth.forgotPassword && (
+            <Button asChild variant="outline" className="min-h-11 gap-2">
+              <Link href={siteConfig.routes.forgotPassword}>
+                <KeyRound aria-hidden="true" size={16} strokeWidth={1.5} />
+                <span>Reset password via email</span>
+              </Link>
+            </Button>
+          )}
 
           <Button
             type="button"

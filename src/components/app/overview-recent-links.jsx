@@ -1,80 +1,46 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { ChevronRight, Plus, RefreshCw, AlertCircle } from "lucide-react";
-import { linkService } from "@/lib/links/linkService";
+import { ChevronRight, Clock, Plus, RefreshCw, AlertCircle } from "lucide-react";
+import { siteConfig } from "@/config/site";
 import { buildShortUrl } from "@/lib/links/shortUrl";
-import { getErrorMessage } from "@/lib/api/errorMessages";
+import {
+  getErrorMessage,
+  getUserFacingReferenceId,
+} from "@/lib/api/errorMessages";
 import { CopyButton } from "@/components/links/copy-button";
 import { StatusBadge } from "@/components/links/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function OverviewRecentLinks() {
-  const [links, setLinks] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const fetchRecentLinks = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await linkService.listLinks({
-        page: 1,
-        pageSize: 5,
-        sort: "newest",
-      });
-      setLinks(response?.items || []);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let isCurrent = true;
-
-    linkService
-      .listLinks({
-        page: 1,
-        pageSize: 5,
-        sort: "newest",
-      })
-      .then((response) => {
-        if (!isCurrent) return;
-        setLinks(response?.items || []);
-      })
-      .catch((err) => {
-        if (isCurrent) setError(err);
-      })
-      .finally(() => {
-        if (isCurrent) setIsLoading(false);
-      });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, []);
-
+export function OverviewRecentLinks({
+  links = [],
+  isLoading = false,
+  error = null,
+  onRetry,
+}) {
   return (
-    <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm">
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h2 className="font-heading text-lg font-semibold text-foreground">
-            Recent links
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Your newest short links and click analytics shortcuts.
-          </p>
+    <div className="rounded-[24px] border border-white/85 bg-[#fcfaf6]/76 backdrop-blur-xl p-6 shadow-[0_18px_45px_-20px_rgba(23,24,21,0.14)]">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#e7eece] text-[#4a6900] mt-0.5">
+            <Clock aria-hidden="true" size={17} strokeWidth={1.65} />
+          </span>
+          <div>
+            <h2 className="font-heading text-lg font-semibold text-[#171815]">
+              Recent links
+            </h2>
+            <p className="text-xs text-[#4a4d44] mt-0.5">
+              Your newest short links and click analytics shortcuts.
+            </p>
+          </div>
         </div>
 
         <Link
-          href="/app/links"
-          className="inline-flex items-center gap-1 text-xs font-medium text-olive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1.5 py-1"
+          href={siteConfig.routes.links}
+          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-[#171815]/10 bg-white/75 px-3.5 text-xs font-medium text-[#171815] hover:bg-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8cc600]"
         >
           <span>View all</span>
-          <ChevronRight aria-hidden="true" size={14} strokeWidth={1.5} />
+          <ChevronRight aria-hidden="true" size={14} strokeWidth={1.75} />
         </Link>
       </div>
 
@@ -115,19 +81,21 @@ export function OverviewRecentLinks() {
               <p className="mt-1 text-muted-foreground">
                 {getErrorMessage(error)}
               </p>
-              {error.correlationId && (
+              {getUserFacingReferenceId(error) && (
                 <p className="mt-1 font-mono text-xs text-muted-foreground">
-                  Reference ID: {error.correlationId}
+                  Reference ID: {getUserFacingReferenceId(error)}
                 </p>
               )}
-              <button
-                type="button"
-                onClick={fetchRecentLinks}
-                className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary transition-colors"
-              >
-                <RefreshCw aria-hidden="true" size={12} strokeWidth={1.5} />
-                <span>Retry</span>
-              </button>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary transition-colors cursor-pointer"
+                >
+                  <RefreshCw aria-hidden="true" size={12} strokeWidth={1.5} />
+                  <span>Retry</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -140,7 +108,7 @@ export function OverviewRecentLinks() {
           </p>
           <div className="mt-4">
             <Link
-              href="/app/links?create=1"
+              href={`${siteConfig.routes.links}?create=1`}
               className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 shadow-[var(--shadow-btn)] transition-all"
             >
               <Plus aria-hidden="true" size={14} strokeWidth={1.5} />
@@ -155,12 +123,12 @@ export function OverviewRecentLinks() {
             return (
               <li
                 key={link.id}
-                className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0 transition-colors hover:bg-secondary/20 -mx-2 px-2 rounded-lg"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <Link
-                      href={`/app/links/${link.id}`}
+                      href={`${siteConfig.routes.links}/${link.id}`}
                       className="font-mono text-xs font-medium text-foreground hover:text-olive hover:underline truncate"
                     >
                       {shortUrl}
@@ -176,8 +144,8 @@ export function OverviewRecentLinks() {
                 <div className="flex items-center gap-1 shrink-0">
                   <CopyButton link={link} />
                   <Link
-                    href={`/app/links/${link.id}`}
-                    aria-label={`View details for ${link.alias}`}
+                    href={`${siteConfig.routes.links}/${link.id}`}
+                    aria-label={`View details for ${link.alias || link.code}`}
                     className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <ChevronRight

@@ -1,79 +1,49 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { RefreshCw, AlertCircle } from "lucide-react";
+import { ArrowRight, Link2, RefreshCw, AlertCircle } from "lucide-react";
 import { siteConfig } from "@/config/site";
-import { linkService } from "@/lib/links/linkService";
-import { getErrorMessage } from "@/lib/api/errorMessages";
+import {
+  getErrorMessage,
+  getUserFacingReferenceId,
+} from "@/lib/api/errorMessages";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function OverviewUsage() {
-  const [used, setUsed] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const limit = siteConfig.linkRules.maxPerUser ?? 500;
-
-  const fetchUsage = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await linkService.listLinks({
-        page: 1,
-        pageSize: 1,
-      });
-      const count = response?.totalCount ?? response?.items?.length ?? 0;
-      setUsed(count);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let isCurrent = true;
-
-    linkService
-      .listLinks({ page: 1, pageSize: 1 })
-      .then((response) => {
-        if (!isCurrent) return;
-        const count = response?.totalCount ?? response?.items?.length ?? 0;
-        setUsed(count);
-      })
-      .catch((err) => {
-        if (isCurrent) setError(err);
-      })
-      .finally(() => {
-        if (isCurrent) setIsLoading(false);
-      });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, []);
-
-  const percentage = Math.min(100, Math.round((used / limit) * 100));
-  const isNearLimit = percentage >= 80;
+export function OverviewUsage({
+  used = 0,
+  isLoading = false,
+  error = null,
+  onRetry,
+}) {
+  const limit = siteConfig.linkRules.maxPerUser ?? 100;
+  const rawPct = Math.min(100, (used / Math.max(1, limit)) * 100);
+  const percentage = used > 0 && rawPct < 1 ? rawPct.toFixed(1) : String(Math.round(rawPct));
+  const isNearLimit = rawPct >= 80;
 
   return (
     <div
-      className="rounded-2xl border border-border/80 bg-card p-6 shadow-sm flex flex-col justify-between"
+      className="rounded-[24px] border border-white/85 bg-[#fcfaf6]/76 backdrop-blur-xl p-6 shadow-[0_18px_45px_-20px_rgba(23,24,21,0.14)] flex flex-col justify-between"
       aria-label={`${used} of ${limit} links used`}
     >
       <div>
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="font-heading text-lg font-semibold text-foreground">
-            Link usage
-          </h2>
-          <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-muted-foreground border border-border/60">
+        <div className="flex items-start justify-between gap-3 mb-2">
+          <div className="flex items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#e7eece] text-[#4a6900] mt-0.5">
+              <Link2 aria-hidden="true" size={17} strokeWidth={1.65} />
+            </span>
+            <div>
+              <h2 className="font-heading text-lg font-semibold text-[#171815]">
+                Link usage
+              </h2>
+              <p className="text-xs text-[#4a4d44] mt-0.5">
+                Total active and disabled links saved under your account.
+              </p>
+            </div>
+          </div>
+          <span className="shrink-0 rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-medium text-[#3b3d35] border border-[#171815]/10">
             Free account
           </span>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Total active and disabled links saved under your account.
-        </p>
 
         {isLoading ? (
           <div
@@ -105,19 +75,21 @@ export function OverviewUsage() {
                 <p className="mt-1 text-muted-foreground">
                   {getErrorMessage(error)}
                 </p>
-                {error.correlationId && (
+                {getUserFacingReferenceId(error) && (
                   <p className="mt-1 font-mono text-xs text-muted-foreground">
-                    Reference ID: {error.correlationId}
+                    Reference ID: {getUserFacingReferenceId(error)}
                   </p>
                 )}
-                <button
-                  type="button"
-                  onClick={fetchUsage}
-                  className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary transition-colors"
-                >
-                  <RefreshCw aria-hidden="true" size={12} strokeWidth={1.5} />
-                  <span>Retry</span>
-                </button>
+                {onRetry && (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1 text-xs font-medium text-foreground hover:bg-secondary transition-colors cursor-pointer"
+                  >
+                    <RefreshCw aria-hidden="true" size={12} strokeWidth={1.5} />
+                    <span>Retry</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -135,27 +107,32 @@ export function OverviewUsage() {
               </span>
             </div>
 
-            <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-secondary/80 p-0.5">
+            <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#171815]/8 p-0.5">
               <div
-                className={`h-full rounded-full transition-all duration-500 ease-out ${
-                  isNearLimit ? "bg-amber" : "bg-olive"
+                className={`h-full origin-left rounded-full transition-transform duration-500 ease-out ${
+                  isNearLimit ? "bg-amber" : "bg-[#8cc600]"
                 }`}
-                style={{ width: `${percentage}%` }}
+                style={{ width: "100%", transform: `scaleX(${Math.max(rawPct > 0 ? 0.025 : 0, rawPct / 100)})` }}
               />
             </div>
+
+            <p className="mt-3 text-xs text-[#4a4d44] tabular-nums">
+              {Math.max(0, limit - used)} links remaining on your account.
+            </p>
           </div>
         )}
       </div>
 
-      <div className="mt-6 pt-4 border-t border-border/60 flex items-center justify-between">
-        <span className="text-xs text-muted-foreground">
+      <div className="mt-6 pt-4 border-t border-[#171815]/8 flex items-center justify-between">
+        <span className="text-xs text-[#4a4d44]">
           Manage or clean up existing links anytime.
         </span>
         <Link
           href={siteConfig.routes.links}
-          className="text-xs font-medium text-olive hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[#171815] hover:text-[#4a6900] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8cc600] rounded"
         >
-          Manage links
+          <span>Manage links</span>
+          <ArrowRight aria-hidden="true" size={13} strokeWidth={1.75} />
         </Link>
       </div>
     </div>

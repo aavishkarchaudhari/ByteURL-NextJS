@@ -13,7 +13,10 @@ import {
   toDateTimeLocalValue,
   toIsoUtcOrNull,
 } from "@/lib/validation/link";
-import { getErrorMessage } from "@/lib/api/errorMessages";
+import {
+  getErrorMessage,
+  getUserFacingReferenceId,
+} from "@/lib/api/errorMessages";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "./status-badge";
@@ -121,7 +124,7 @@ export function EditLinkForm({
 
       setServerError({
         message: getErrorMessage(err),
-        correlationId: err?.correlationId,
+        correlationId: getUserFacingReferenceId(err),
       });
     }
   };

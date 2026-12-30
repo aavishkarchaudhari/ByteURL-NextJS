@@ -30,7 +30,11 @@ export async function fetchCurrentUser() {
   if (IS_MOCK) {
     const adapter = await getMockAdapter();
     const session = await adapter.mockGetSession();
-    return session?.user ?? null;
+    const user = session?.user ?? getStoredSession()?.user ?? null;
+    if (user) {
+      updateStoredUser(user);
+    }
+    return user;
   }
 
   const user = await apiFetch("/api/v1/me", { method: "GET", auth: true });
@@ -47,7 +51,16 @@ export async function login({ email, password }) {
   if (IS_MOCK) {
     const adapter = await getMockAdapter();
     const result = await adapter.mockLogin({ email, password });
-    return result.session;
+    return setStoredSession({
+      accessToken: result.accessToken || "mock-access-token",
+      refreshToken: "mock-refresh-token",
+      expiresAt: Date.now() + 900_000,
+      user: result.session?.user ?? {
+        id: "mock-user-id",
+        email: email.trim(),
+        status: "ACTIVE",
+      },
+    });
   }
 
   const tokens = await apiFetch("/api/v1/auth/login", {
@@ -88,7 +101,7 @@ export async function signup({ email, password }) {
       email,
       password,
     });
-    return adapter.mockGetSession();
+    return login({ email, password });
   }
 
   const normalizedEmail = email.trim();
@@ -152,7 +165,9 @@ export async function resetPassword({ token, newPassword }) {
 export async function logout() {
   if (IS_MOCK) {
     const adapter = await getMockAdapter();
-    return adapter.mockLogout();
+    await adapter.mockLogout();
+    clearStoredSession();
+    return;
   }
 
   const session = getStoredSession();
@@ -177,7 +192,9 @@ export async function logout() {
 export async function logoutAll() {
   if (IS_MOCK) {
     const adapter = await getMockAdapter();
-    return adapter.mockLogout();
+    await adapter.mockLogout();
+    clearStoredSession();
+    return;
   }
 
   try {

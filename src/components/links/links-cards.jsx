@@ -27,13 +27,13 @@ export function LinksCards({
   onToggleOne,
 }) {
   return (
-    <div className="space-y-3">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {links.map((link) => {
         const shortUrl = buildShortUrl(link);
         return (
           <article
             key={link.id}
-            className="border-border bg-card rounded-xl border p-4 shadow-2xs transition-all duration-150 hover:border-border/80"
+            className="border-white/85 bg-[#fcfaf6]/76 backdrop-blur-xl rounded-[20px] border p-4 shadow-[0_12px_32px_-16px_rgba(23,24,21,0.14)] transition-all duration-150 hover:bg-[#fcfaf6]/88"
           >
             <div className="flex items-start gap-3">
               <div className="pt-1">

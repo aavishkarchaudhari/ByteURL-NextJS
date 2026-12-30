@@ -27,11 +27,22 @@ export function Footer() {
   return (
     <footer
       aria-label="Site footer"
-      className="bg-transparent border-t border-border/80 px-4 sm:px-6 pt-16 pb-12"
+      className="bg-[#fcfaf6]/68 backdrop-blur-xl border-t border-white/80 px-4 sm:px-6 pt-16 pb-12"
     >
       <div className="mx-auto max-w-[1200px]">
         {/* Link columns */}
-        <div className="grid grid-cols-2 gap-10 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-10 md:grid-cols-4">
+          <div className="col-span-2 md:col-span-1 space-y-3">
+            <Link
+              href="/"
+              className="font-display text-[#171815] text-[28px] font-medium tracking-[-0.04em] inline-block"
+            >
+              {brand.name.toLowerCase()}
+            </Link>
+            <p className="max-w-[240px] font-sans text-xs leading-relaxed text-[var(--text-secondary)]">
+              {brand.description}
+            </p>
+          </div>
           {footerLinks.map((group) => (
             <div key={group.category}>
               <h3 className="mb-4 font-sans text-xs font-semibold tracking-[0.07em] text-[var(--text-secondary)] uppercase">
@@ -94,7 +105,7 @@ export function Footer() {
                           href={link.href}
                           target={isExternal ? "_blank" : undefined}
                           rel={isExternal ? "noopener noreferrer nofollow" : undefined}
-                          className="text-olive font-sans text-xs font-medium transition-colors hover:underline"
+                          className="text-[#1f2414] font-sans text-xs font-medium transition-colors hover:text-[#4a6900] hover:underline decoration-[#8cc600] underline-offset-4"
                         >
                           {link.label}
                           {isExternal && (
@@ -130,6 +141,7 @@ export function Footer() {
                     alt={brand.creator.name}
                     width={32}
                     height={32}
+                    sizes="32px"
                     className="size-8 -rotate-12 rounded-full object-cover shadow-[var(--shadow-avatar)]"
                   />
                 )}

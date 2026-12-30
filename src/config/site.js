@@ -14,7 +14,7 @@ export const siteConfig = {
     tagline: "Short links. Sharper insight.",
     description:
       "ByteURL turns long URLs into fast short links with expiration controls and privacy-first click analytics.",
-    eyebrow: "Fast · Privacy-first Links",
+    eyebrow: "Fast · Secure · Reliable",
     year: 2026,
     creator: {
       name: "Aavishkar Chaudhari",
@@ -62,11 +62,11 @@ export const siteConfig = {
         price: "$0",
         cadence: "Included for every account",
         cta: { label: "Get started free", href: "/signup" },
-        activeLinks: 500,
+        activeLinks: 100,
         analyticsHistoryLabel: "365 days",
         features: [
-          { label: "Up to 500 managed links", featureFlag: "links" },
-          { label: "Automatic 7-character Base62 short codes", featureFlag: "links" },
+          { label: "Up to 100 managed links", featureFlag: "links" },
+          { label: "Automatic 6-character Base62 short codes", featureFlag: "links" },
           { label: "365-day click totals, history & recent visits", featureFlag: "analytics" },
           { label: "Optional link expiration timestamps", featureFlag: "linkExpiry" },
           { label: "Enable, disable & soft-delete controls", featureFlag: "links" },
@@ -97,8 +97,8 @@ export const siteConfig = {
     auth: {
       login: true,
       signup: true,
-      forgotPassword: true,
-      resetPassword: true,
+      forgotPassword: false,
+      resetPassword: false,
     },
   },
   linkRules: {
@@ -106,14 +106,14 @@ export const siteConfig = {
     aliasMinLength: 3,
     aliasMaxLength: 32,
     titleMaxLength: 120,
-    maxPerUser: 500,
+    maxPerUser: 100,
     reservedAliases,
   },
   statsRow: [
     {
       id: "free-links",
       label: "Short links per account",
-      getValue: (cfg) => cfg.linkRules?.maxPerUser ?? 500,
+      getValue: (cfg) => cfg.linkRules?.maxPerUser ?? 100,
     },
     {
       id: "analytics-retention",
@@ -295,7 +295,7 @@ export const siteConfig = {
     { label: "Safety", href: null, feature: "linkSafety" },
   ],
   stats: [
-    { value: "3.5T+", label: "Unique short codes (7-char Base62)" },
+    { value: "56.8B+", label: "Unique short codes (6-char Base62)" },
     { value: "0", label: "Raw IP addresses stored" },
     { value: "4", label: "Smart routing rule types" },
   ],
@@ -384,7 +384,7 @@ export const siteConfig = {
       id: "plan-limits",
       question: "How many short links can I create?",
       answer:
-        "Every ByteURL account can create and manage up to 500 links (with unlimited clicks tracked during the 365-day retention window).",
+        "Every ByteURL account can create and manage up to 100 links (with unlimited clicks tracked during the 365-day retention window).",
     },
     {
       id: "link-expiry",
@@ -402,14 +402,14 @@ export const siteConfig = {
       id: "short-codes",
       question: "How are short codes generated?",
       answer:
-        "ByteURL automatically assigns an immutable 7-character Base62 code for every link so URLs stay compact and collision-free.",
+        "ByteURL automatically assigns an immutable 6-character Base62 code for every link so URLs stay compact and collision-free.",
     },
   ],
   faqItems: [
     {
       question: "How many short links can I create?",
       answer:
-        "Every ByteURL account can create and manage up to 500 links (with unlimited clicks tracked during the 365-day retention window).",
+        "Every ByteURL account can create and manage up to 100 links (with unlimited clicks tracked during the 365-day retention window).",
     },
     {
       question: "Can I set links to expire or disable them?",
@@ -424,7 +424,7 @@ export const siteConfig = {
     {
       question: "How are short codes generated?",
       answer:
-        "ByteURL automatically assigns an immutable 7-character Base62 code for every link so URLs stay compact and collision-free.",
+        "ByteURL automatically assigns an immutable 6-character Base62 code for every link so URLs stay compact and collision-free.",
     },
   ],
   finalCta: {

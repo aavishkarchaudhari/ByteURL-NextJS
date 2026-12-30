@@ -26,24 +26,24 @@ export function HeroUrlCard({ url }) {
     <div
       role="region"
       aria-label="Pending link destination"
-      className="mb-6 rounded-xl border border-[var(--olive)]/30 bg-card p-4 shadow-2xs animate-in fade-in-0 duration-200"
+      className="rounded-2xl border border-[#8cc600]/35 bg-[#e7eece]/60 backdrop-blur-sm p-3.5 shadow-2xs"
     >
       <div className="flex items-start gap-3">
-        <div className="rounded-lg bg-olive/10 p-2 text-olive shrink-0 mt-0.5">
-          <Link2 aria-hidden="true" size={16} strokeWidth={1.5} />
+        <div className="rounded-xl bg-white/80 p-2 text-[#4a6900] shrink-0">
+          <Link2 aria-hidden="true" size={16} strokeWidth={1.75} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="text-xs font-semibold text-foreground">
-              Your link will be ready after signup
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#171815]">
+              Ready to shorten after signup
             </p>
-            <span className="inline-flex items-center gap-1 rounded bg-[var(--amber-tint)] px-1.5 py-0.5 text-xs font-semibold text-[var(--amber-text)]">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-xs font-semibold text-[#4a6900]">
               <Sparkles size={11} strokeWidth={2} />
-              Pending
+              Queued
             </span>
           </div>
           <p
-            className="text-xs text-[var(--text-secondary)] font-mono truncate mt-1"
+            className="text-xs text-[#3b3d35] font-mono truncate mt-0.5"
             title={validUrl}
           >
             {validUrl}

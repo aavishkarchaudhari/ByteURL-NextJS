@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { LinkDetailView } from "@/components/links/link-detail-view";
 
+export const instant = false;
+
 export const metadata = {
   title: "Link Details",
   description: "View link details and configuration.",

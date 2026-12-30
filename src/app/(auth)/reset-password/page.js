@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { siteConfig } from "@/config/site";
 import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
 export const metadata = {
@@ -13,6 +15,10 @@ async function ResetPasswordWrapper({ searchParams }) {
 }
 
 export default function ResetPasswordPage({ searchParams }) {
+  if (!siteConfig.features.auth.resetPassword) {
+    notFound();
+  }
+
   return (
     <Suspense
       fallback={

@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { siteConfig } from "@/config/site";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 
 export const metadata = {
@@ -7,6 +9,10 @@ export const metadata = {
 };
 
 export default function ForgotPasswordPage() {
+  if (!siteConfig.features.auth.forgotPassword) {
+    notFound();
+  }
+
   return (
     <Suspense
       fallback={

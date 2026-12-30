@@ -90,6 +90,7 @@ export function CountUp({
   }, [hasStarted, end, duration, prefersReducedMotion]);
 
   const minChars = String(end).length;
+  const isAnimating = value !== end;
 
   return (
     <span
@@ -97,14 +98,16 @@ export function CountUp({
       className={cn("inline-block tabular-nums", className)}
       style={{ minWidth: `${minChars}ch` }}
     >
-      <span aria-hidden="true">
+      <span aria-hidden={isAnimating ? "true" : undefined}>
         {value}
         {suffix}
       </span>
-      <span className="sr-only">
-        {end}
-        {suffix}
-      </span>
+      {isAnimating && (
+        <span className="sr-only">
+          {end}
+          {suffix}
+        </span>
+      )}
     </span>
   );
 }

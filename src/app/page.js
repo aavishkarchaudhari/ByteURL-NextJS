@@ -1,10 +1,12 @@
 import Image from "next/image";
+import bgImage from "../../public/bg_image.png";
 import { siteConfig } from "@/config/site";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { BackToTop } from "@/components/layout/back-to-top";
 import { Hero } from "@/components/sections/hero";
+import { DashboardMockup } from "@/components/mockups/dashboard-mockup";
 import { CapabilityMarquee } from "@/components/sections/capability-marquee";
 import { FeatureTabs } from "@/components/sections/feature-tabs";
 import { StatsRow } from "@/components/sections/stats-row";
@@ -23,28 +25,39 @@ export const metadata = {
 
 export default function HomePage() {
   return (
-    <div className="relative min-h-screen">
-      {/* Background image */}
+    <div className="relative min-h-screen overflow-x-clip">
+      {/* Global fixed background image across all sections — zero white fog */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       >
         <Image
-          src="/bg_image.png"
+          src={bgImage}
           alt=""
           fill
-          priority
+          preload
+          quality={90}
           sizes="100vw"
-          className="object-cover object-top"
+          className="object-cover object-center"
         />
       </div>
-      <div className="relative z-10 overflow-x-clip">
+
+      <div className="relative z-10 flex min-h-screen flex-col">
         <AnnouncementBar />
         <Navbar />
         <main id="main-content" className="flex-1">
           <SoftwareApplicationJsonLd />
-          {/* Hero section */}
+
+          {/* Full-viewport hero sitting directly over the global artwork */}
           <Hero />
+
+          {/* Frosted glass dashboard showcase */}
+          <section
+            aria-label="Dashboard overview preview"
+            className="px-4 sm:px-6 pt-16 pb-10 sm:pt-24 sm:pb-14"
+          >
+            <DashboardMockup />
+          </section>
 
           {/* Capability marquee */}
           <CapabilityMarquee />

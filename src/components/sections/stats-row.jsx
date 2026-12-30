@@ -12,33 +12,35 @@ export function StatsRow() {
   return (
     <section
       aria-label="Product facts"
-      className="border-y border-[var(--border-soft)] bg-transparent py-12 sm:py-16"
+      className="px-4 sm:px-6 py-8 sm:py-12"
     >
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+      <div className="max-w-[1200px] mx-auto">
         <Reveal>
-          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-soft)]">
-            {stats.map((stat) => (
-              <div
-                key={stat.id}
-                className="flex flex-col items-center sm:items-start px-4 sm:px-8 py-6 sm:py-0 text-center sm:text-left"
-              >
-                <div className="flex items-baseline gap-2.5">
-                  <CountUp
-                    end={stat.numericValue}
-                    suffix={stat.suffix}
-                    className="font-display text-4xl sm:text-5xl lg:text-[56px] font-light leading-none tracking-tight text-foreground"
-                  />
-                  {stat.tag ? (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--amber-tint)] text-[var(--amber-text)] border border-[var(--border-soft)]">
-                      {stat.tag}
-                    </span>
-                  ) : null}
+          <div className="rounded-[24px] border border-white/80 bg-[#fcfaf6]/65 backdrop-blur-xl shadow-[0_20px_50px_-20px_rgba(23,24,21,0.14)] px-4 py-8 sm:px-6 sm:py-10">
+            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#171815]/10">
+              {stats.map((stat) => (
+                <div
+                  key={stat.id}
+                  className="flex flex-col items-center sm:items-start px-4 sm:px-8 py-6 sm:py-0 text-center sm:text-left"
+                >
+                  <div className="flex items-baseline gap-2.5">
+                    <CountUp
+                      end={stat.numericValue}
+                      suffix={stat.suffix}
+                      className="font-display text-4xl sm:text-5xl lg:text-[58px] font-medium leading-none tracking-[-0.03em] text-[#171815]"
+                    />
+                    {stat.tag ? (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#e7eece] text-[#4a6900] border border-[#8cc600]/30">
+                        {stat.tag}
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="mt-2 text-sm text-[#3b3d35] font-medium leading-snug">
+                    {stat.label}
+                  </span>
                 </div>
-                <span className="mt-2 text-sm text-[var(--text-secondary)] font-medium leading-snug">
-                  {stat.label}
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </Reveal>
       </div>

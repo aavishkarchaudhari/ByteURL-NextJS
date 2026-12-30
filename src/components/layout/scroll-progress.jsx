@@ -23,7 +23,7 @@ export function ScrollProgress() {
       aria-label="Page scroll progress"
     >
       <motion.div
-        className="h-full bg-gradient-to-r from-[var(--olive)] to-[var(--amber)] will-change-transform origin-left"
+        className="h-full bg-gradient-to-r from-[#5a7d00] via-[#8cc600] to-[#a3e635] will-change-transform origin-left"
         style={{ scaleX }}
       />
     </div>
