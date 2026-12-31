@@ -120,4 +120,5 @@ Set `NEXT_PUBLIC_API_MODE=mock` in `.env.local` and run `npm run dev`. Mock adap
 
 ## License and author
 
+All rights reserved. See [LICENSE](LICENSE) for details.
 Built by **Aavishkar Chaudhari** ([GitHub](https://github.com/aavishkarchaudhari)).
